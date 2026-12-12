@@ -1,0 +1,13 @@
+{
+  "conn-type": "incoming",
+  "disable-installation": "Y",
+  "disable-settings": "Y",
+  "disable-ab": "Y",
+  "disable-account": "Y",
+  "override-settings": {
+    "verification-method": "use-temporary-password",
+    "enable-lan-discovery": "N",
+    "enable-webrtc": "N",
+    "hide-powered-by-me": "Y"
+  }
+}

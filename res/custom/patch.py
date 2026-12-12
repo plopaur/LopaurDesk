@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Rebrand the source tree and the Windows dist folder for a custom client build.
+
+Every replacement must match exactly once. When upstream changes one of the
+patched lines the build fails here instead of shipping a half-branded client.
+
+Values come from the environment:
+  CUSTOM_APP_NAME       app name, also the exe name (required)
+  CUSTOM_COMPANY        company shown in file properties (required)
+  RENDEZVOUS_SERVER     ID server, host or host:port (required)
+  RS_PUB_KEY            public key of the ID server (required)
+  API_SERVER            API server URL, may be empty
+  CUSTOM_CONFIG_PUBLIC_KEY  public key that custom.txt must be signed with (required)
+  CUSTOM_CLIENT_CONFIG  signed custom.txt content (required for `dist`)
+"""
+
+import argparse
+import base64
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BRANDING_DIR = Path(__file__).resolve().parent / "branding"
+
+APP_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
+SERVER_RE = re.compile(r"^[A-Za-z0-9.\-]+(:[0-9]{1,5})?$")
+KEY_RE = re.compile(r"^[A-Za-z0-9+/]{43}=$")
+API_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?/?$")
+COMPANY_RE = re.compile(r"^[^\"\\\x00-\x1f]{1,64}$")
+
+UPSTREAM_COPYRIGHT = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
+UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
+
+# Optional branding files, copied into the dist folder where RustDesk looks for
+# a custom client's icon and logos at runtime.
+RUNTIME_ASSETS = ["icon.ico", "icon.png", "logo.png", "logo_light.png", "logo_dark.png"]
+
+
+def fail(msg):
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def env(name, pattern=None, required=True):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        if required:
+            fail(f"{name} is not set")
+        return value
+    if pattern and not pattern.match(value):
+        fail(f"{name} has an invalid format")
+    return value
+
+
+def replace_once(rel_path, old, new):
+    path = ROOT / rel_path
+    data = path.read_bytes()
+    old_b, new_b = old.encode("utf-8"), new.encode("utf-8")
+    count = data.count(old_b)
+    if count != 1:
+        fail(f"{rel_path}: expected one occurrence of {old!r}, found {count}")
+    path.write_bytes(data.replace(old_b, new_b))
+    print(f"patched {rel_path}")
+
+
+def insert_after_once(rel_path, anchor, lines):
+    path = ROOT / rel_path
+    data = path.read_bytes()
+    nl = b"\r\n" if b"\r\n" in data else b"\n"
+    insertion = b"".join(nl + line.encode("utf-8") for line in lines)
+    replace_once(rel_path, anchor, anchor + insertion.decode("utf-8"))
+
+
+def prebuild():
+    app = env("CUSTOM_APP_NAME", APP_NAME_RE)
+    if app.lower() == "rustdesk":
+        fail("CUSTOM_APP_NAME must differ from RustDesk, custom client mode depends on it")
+    company = env("CUSTOM_COMPANY", COMPANY_RE)
+    server = env("RENDEZVOUS_SERVER", SERVER_RE)
+    key = env("RS_PUB_KEY", KEY_RE)
+    api = env("API_SERVER", API_RE, required=False)
+    config_key = env("CUSTOM_CONFIG_PUBLIC_KEY", KEY_RE)
+    copyright_ = f"Copyright © {company}"
+
+    hbb = "libs/hbb_common/src/config.rs"
+    replace_once(hbb, 'RwLock::new("RustDesk".to_owned());', f'RwLock::new("{app}".to_owned());')
+    replace_once(hbb, '&["rs-ny.rustdesk.com"];', f'&["{server}"];')
+    replace_once(hbb, '"OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw="', f'"{key}"')
+
+    common = "src/common.rs"
+    replace_once(common, '"https://admin.rustdesk.com".to_owned()', f'"{api}".to_owned()')
+    replace_once(common, f'const KEY: &str = "{UPSTREAM_CONFIG_KEY}";', f'const KEY: &str = "{config_key}";')
+    # Without this the client asks RustDesk's update server and could replace
+    # itself with the stock build.
+    insert_after_once(
+        common,
+        "pub async fn do_check_software_update() -> hbb_common::ResultType<()> {",
+        ["    if crate::is_custom_client() {", "        return Ok(());", "    }"],
+    )
+
+    for cargo in ["Cargo.toml", "libs/portable/Cargo.toml"]:
+        replace_once(cargo, f'LegalCopyright = "{UPSTREAM_COPYRIGHT}"', f'LegalCopyright = "{copyright_}"')
+        replace_once(cargo, 'ProductName = "RustDesk"', f'ProductName = "{app}"')
+        replace_once(cargo, 'FileDescription = "RustDesk Remote Desktop"', f'FileDescription = "{app}"')
+        replace_once(cargo, 'OriginalFilename = "rustdesk.exe"', f'OriginalFilename = "{app}.exe"')
+
+    rc = "flutter/windows/runner/Runner.rc"
+    replace_once(rc, '"CompanyName", "Purslane Tech Pte. Ltd."', f'"CompanyName", "{company}"')
+    replace_once(rc, '"FileDescription", "RustDesk Remote Desktop"', f'"FileDescription", "{app}"')
+    replace_once(rc, '"InternalName", "rustdesk"', f'"InternalName", "{app}"')
+    replace_once(rc, f'"LegalCopyright", "{UPSTREAM_COPYRIGHT}"', f'"LegalCopyright", "{copyright_}"')
+    replace_once(rc, '"OriginalFilename", "rustdesk.exe"', f'"OriginalFilename", "{app}.exe"')
+    replace_once(rc, '"ProductName", "RustDesk"', f'"ProductName", "{app}"')
+
+    icon = BRANDING_DIR / "icon.ico"
+    if icon.is_file():
+        for dst in ["res/icon.ico", "res/tray-icon.ico", "flutter/windows/runner/resources/app_icon.ico"]:
+            shutil.copyfile(icon, ROOT / dst)
+            print(f"replaced {dst}")
+
+
+def dist(dist_dir):
+    app = env("CUSTOM_APP_NAME", APP_NAME_RE)
+    config = env("CUSTOM_CLIENT_CONFIG")
+    try:
+        signed = base64.b64decode(config, validate=True)
+    except ValueError:
+        fail("CUSTOM_CLIENT_CONFIG is not valid base64")
+    if len(signed) <= 64:
+        fail("CUSTOM_CLIENT_CONFIG is too short to be a signed config")
+
+    dist_dir = Path(dist_dir)
+    exe = dist_dir / "rustdesk.exe"
+    if not exe.is_file():
+        fail(f"{exe} not found")
+    exe.rename(dist_dir / f"{app}.exe")
+    print(f"renamed rustdesk.exe to {app}.exe")
+
+    (dist_dir / "custom.txt").write_text(config, encoding="utf-8")
+    print("wrote custom.txt")
+
+    assets = dist_dir / "data" / "flutter_assets" / "assets"
+    for name in RUNTIME_ASSETS:
+        src = BRANDING_DIR / name
+        if src.is_file():
+            assets.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, assets / name)
+            print(f"added {name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("prebuild", help="patch the source tree before building")
+    p_dist = sub.add_parser("dist", help="brand the built dist folder before packing")
+    p_dist.add_argument("dist_dir")
+    args = parser.parse_args()
+    if args.cmd == "prebuild":
+        prebuild()
+    else:
+        dist(args.dist_dir)
+
+
+if __name__ == "__main__":
+    main()
