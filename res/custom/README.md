@@ -38,6 +38,12 @@ GitHub → Settings → Secrets and variables → Actions → **Variables**:
 | `CUSTOM_APP_NAME` | `LopaurDesk` | app and exe name: letters, digits, `-`, `_`, not `RustDesk` |
 | `CUSTOM_COMPANY` | `Lopaur Solutions` | company in the file properties |
 | `CUSTOM_CONFIG_PUBLIC_KEY` | output of `keygen` | verification key for `custom.txt` |
+| `CUSTOM_WEBSITE_URL` | `https://lopaur.com` | "Website" link in the About tab |
+| `CUSTOM_PRIVACY_URL` | `https://lopaur.com/datenschutz/` | privacy link in the main window and the About tab |
+
+The About tab also gets your company in the copyright line, "Based on RustDesk
+(AGPL-3.0)" in place of RustDesk's slogan, and a "Source code" link to this
+repository, which the workflow fills in by itself.
 
 ### 3. Icon and logo (optional)
 

@@ -11,6 +11,9 @@ Values come from the environment:
   RS_PUB_KEY            public key of the ID server (required)
   API_SERVER            API server URL, may be empty
   CUSTOM_CONFIG_PUBLIC_KEY  public key that custom.txt must be signed with (required)
+  CUSTOM_WEBSITE_URL    website linked in the About tab (required)
+  CUSTOM_PRIVACY_URL    privacy statement, linked in the About tab and the main window (required)
+  CUSTOM_SOURCE_URL     source code of this build, linked in the About tab (required, AGPL)
   CUSTOM_CLIENT_CONFIG  signed custom.txt content (required for `dist`)
 """
 
@@ -29,7 +32,9 @@ APP_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
 SERVER_RE = re.compile(r"^[A-Za-z0-9.\-]+(:[0-9]{1,5})?$")
 KEY_RE = re.compile(r"^[A-Za-z0-9+/]{43}=$")
 API_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?/?$")
-COMPANY_RE = re.compile(r"^[^\"\\\x00-\x1f]{1,64}$")
+# The company also lands in a Dart string, so no quotes, backslash or `$`.
+COMPANY_RE = re.compile(r"^[^\"'\\$\x00-\x1f]{1,64}$")
+URL_RE = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~/\-]*)?$")
 
 UPSTREAM_COPYRIGHT = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
 UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
@@ -82,6 +87,9 @@ def prebuild():
     key = env("RS_PUB_KEY", KEY_RE)
     api = env("API_SERVER", API_RE, required=False)
     config_key = env("CUSTOM_CONFIG_PUBLIC_KEY", KEY_RE)
+    website = env("CUSTOM_WEBSITE_URL", URL_RE)
+    privacy = env("CUSTOM_PRIVACY_URL", URL_RE)
+    source = env("CUSTOM_SOURCE_URL", URL_RE)
     copyright_ = f"Copyright © {company}"
 
     hbb = "libs/hbb_common/src/config.rs"
@@ -136,6 +144,41 @@ def prebuild():
             "                    ?.copyWith(fontWeight: FontWeight.bold),",
             "              ),",
             "            ),",
+            "          if (!isOutgoingOnly)",
+            "            InkWell(",
+            f"              onTap: () => launchUrl(Uri.parse('{privacy}')),",
+            "              child: Text(",
+            "                translate('Privacy Statement'),",
+            "                style: Theme.of(context)",
+            "                    .textTheme",
+            "                    .bodySmall",
+            "                    ?.copyWith(decoration: TextDecoration.underline),",
+            "              ),",
+            "            ).marginOnly(top: 8.0),",
+        ],
+    )
+
+    # About tab: own links, own copyright, and the AGPL source link in place
+    # of RustDesk's slogan.
+    about = "flutter/lib/desktop/pages/desktop_setting_page.dart"
+    replace_once(about, "launchUrlString('https://rustdesk.com/privacy.html');", f"launchUrlString('{privacy}');")
+    replace_once(about, "launchUrlString('https://rustdesk.com');", f"launchUrlString('{website}');")
+    replace_once(about, "} Purslane Tech Pte. Ltd.\\n$license'", f"}} {company}\\n$license'")
+    replace_once(about, "translate('Slogan_tip'),", "'Based on RustDesk (AGPL-3.0)',")
+    insert_after_once(
+        about,
+        "                    translate('Website'),\n"
+        "                    style: linkStyle,\n"
+        "                  ).marginSymmetric(vertical: 4.0)),",
+        [
+            "              InkWell(",
+            "                  onTap: () {",
+            f"                    launchUrlString('{source}');",
+            "                  },",
+            "                  child: Text(",
+            "                    translate('Source code'),",
+            "                    style: linkStyle,",
+            "                  ).marginSymmetric(vertical: 4.0)),",
         ],
     )
 

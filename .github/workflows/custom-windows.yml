@@ -44,6 +44,9 @@ jobs:
       CUSTOM_APP_NAME: ${{ vars.CUSTOM_APP_NAME }}
       CUSTOM_COMPANY: ${{ vars.CUSTOM_COMPANY }}
       CUSTOM_CONFIG_PUBLIC_KEY: ${{ vars.CUSTOM_CONFIG_PUBLIC_KEY }}
+      CUSTOM_WEBSITE_URL: ${{ vars.CUSTOM_WEBSITE_URL }}
+      CUSTOM_PRIVACY_URL: ${{ vars.CUSTOM_PRIVACY_URL }}
+      CUSTOM_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
