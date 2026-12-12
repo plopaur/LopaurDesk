@@ -38,6 +38,9 @@ URL_RE = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~/\-]*)?$")
 
 UPSTREAM_COPYRIGHT = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
 UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
+# Brand blue of lopaur.com, in place of RustDesk's blue in the About box, on
+# the app's own buttons and beside the ID and password in the main window.
+BRAND_COLOR = "0xFF1F4E79"
 
 # Optional branding files, copied into the dist folder where RustDesk looks for
 # a custom client's icon and logos at runtime.
@@ -165,6 +168,7 @@ def prebuild():
     replace_once(about, "launchUrlString('https://rustdesk.com');", f"launchUrlString('{website}');")
     replace_once(about, "} Purslane Tech Pte. Ltd.\\n$license'", f"}} {company}\\n$license'")
     replace_once(about, "translate('Slogan_tip'),", "'Based on RustDesk (AGPL-3.0)',")
+    replace_once(about, "BoxDecoration(color: Color(0xFF2c8cff))", f"BoxDecoration(color: Color({BRAND_COLOR}))")
     insert_after_once(
         about,
         "                    translate('Website'),\n"
@@ -180,6 +184,23 @@ def prebuild():
             "                    style: linkStyle,",
             "                  ).marginSymmetric(vertical: 4.0)),",
         ],
+    )
+
+    replace_once(
+        "flutter/lib/common.dart",
+        "static const Color button = Color(0xFF2C8CFF);",
+        f"static const Color button = Color({BRAND_COLOR});",
+    )
+    home = "flutter/lib/desktop/pages/desktop_home_page.dart"
+    replace_once(
+        home,
+        "decoration: const BoxDecoration(color: MyTheme.accent),",
+        f"decoration: const BoxDecoration(color: Color({BRAND_COLOR})),",
+    )
+    replace_once(
+        home,
+        "            decoration: BoxDecoration(color: MyTheme.accent),",
+        f"            decoration: BoxDecoration(color: Color({BRAND_COLOR})),",
     )
 
     icon = BRANDING_DIR / "icon.ico"
