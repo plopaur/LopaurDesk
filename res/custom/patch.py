@@ -116,6 +116,7 @@ def prebuild():
         replace_once(cargo, 'ProductName = "RustDesk"', f'ProductName = "{app}"')
         replace_once(cargo, 'FileDescription = "RustDesk Remote Desktop"', f'FileDescription = "{app}"')
         replace_once(cargo, 'OriginalFilename = "rustdesk.exe"', f'OriginalFilename = "{app}.exe"')
+        insert_after_once(cargo, f'OriginalFilename = "{app}.exe"', [f'CompanyName = "{company}"'])
 
     rc = "flutter/windows/runner/Runner.rc"
     replace_once(rc, '"CompanyName", "Purslane Tech Pte. Ltd."', f'"CompanyName", "{company}"')
