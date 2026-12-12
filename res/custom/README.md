@@ -45,7 +45,7 @@ Put files in `res/custom/branding/`, all of them optional:
 
 - `icon.ico`: program, tray and window icon (several sizes up to 256×256)
 - `icon.png`: icon in the UI
-- `logo.png`, `logo_light.png`, `logo_dark.png`: logo at the top of the main window, at most 300×60
+- `logo.png`, `logo_light.png`, `logo_dark.png`: logo at the top of the main window, shown at up to 300×60; a 2× image (e.g. 600×83) stays sharp on high-DPI screens
 
 ## Per customer
 
