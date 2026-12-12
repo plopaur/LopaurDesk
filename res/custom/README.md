@@ -80,6 +80,7 @@ The values in `quicksupport.example.json` mean:
 - `verification-method: use-temporary-password`: only the one-time password shown on screen is accepted
 - `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
+- `quit-button-text`: label of the quit button, so the customer sees that it ends the remote support session (default "Quit", translated)
 
 Optionally add a support hint, e.g. the phone number the customer should call.
 It is shown in bold under the ID/password tip; without it the window is unchanged:
