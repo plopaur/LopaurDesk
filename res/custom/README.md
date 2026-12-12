@@ -1,119 +1,120 @@
-# Eigener QuickSupport-Client (Windows)
+# Custom QuickSupport client (Windows)
 
-Der Workflow `.github/workflows/custom-windows.yml` baut pro Kunde eine einzelne,
-portable exe:
+The workflow `.github/workflows/custom-windows.yml` builds a single portable exe
+per customer:
 
-- kein Installieren (`disable-installation`), der Kunde startet sie bei Bedarf
-- nur eingehende Verbindungen (`conn-type: incoming`)
-- eigener Name, eigene Firma, eigenes Icon, eigener ID-/Relay-Server
-- kein Update-Check gegen RustDesk
+- no installation (`disable-installation`), the customer starts it when needed
+- incoming connections only (`conn-type: incoming`)
+- own name, company, icon and ID/relay server
+- no update check against RustDesk
 
-Der Quellcode im Repo bleibt unverändert. Alles wird beim Build gepatcht
-(`patch.py`), damit Upstream-Merges einfach bleiben. Passt ein Patch nach einem
-Upstream-Update nicht mehr, bricht der Build mit einer klaren Meldung ab.
+The source in this repo stays unchanged. Everything is patched in at build time
+(`patch.py`), so merging upstream stays easy. If a patch no longer matches after
+an upstream update, the build stops with a clear message.
 
-## Einmalig einrichten
+## One-time setup
 
-### 1. Signierschlüssel für die Kunden-Konfiguration
+### 1. Signing key for the customer config
 
-RustDesk liest Einstellungen wie „nur eingehend“ aus einer `custom.txt` neben der
-exe. Sie muss signiert sein. Der Build tauscht den Prüfschlüssel von RustDesk gegen
-deinen eigenen aus. Der private Schlüssel bleibt lokal, er kommt nie nach GitHub.
+RustDesk reads settings such as "incoming only" from a `custom.txt` next to the
+exe. It has to be signed. The build swaps RustDesk's verification key for your
+own. The private key stays on your machine and never goes to GitHub.
 
 ```bash
 pip install cryptography
 python3 res/custom/client_config.py keygen ~/lopaurdesk-config.key
 ```
 
-Die Ausgabe ist der öffentliche Schlüssel. Den privaten Schlüssel
-(`~/lopaurdesk-config.key`) im Passwortmanager sichern. Geht er verloren, musst du
-einen neuen erzeugen und alle Clients neu bauen.
+The output is the public key. Keep the private key (`~/lopaurdesk-config.key`)
+in your password manager. If it is lost, you have to create a new one and
+rebuild all clients.
 
-### 2. Repository-Variablen
+### 2. Repository variables
 
 GitHub → Settings → Secrets and variables → Actions → **Variables**:
 
-| Variable | Beispiel | Zweck |
+| Variable | Example | Purpose |
 |---|---|---|
-| `CUSTOM_APP_NAME` | `LopaurDesk` | App- und exe-Name: Buchstaben, Ziffern, `-`, `_`, nicht `RustDesk` |
-| `CUSTOM_COMPANY` | `Lopaur IT` | Firma in den Dateieigenschaften |
-| `CUSTOM_CONFIG_PUBLIC_KEY` | Ausgabe von `keygen` | Prüfschlüssel für `custom.txt` |
+| `CUSTOM_APP_NAME` | `LopaurDesk` | app and exe name: letters, digits, `-`, `_`, not `RustDesk` |
+| `CUSTOM_COMPANY` | `Lopaur Solutions` | company in the file properties |
+| `CUSTOM_CONFIG_PUBLIC_KEY` | output of `keygen` | verification key for `custom.txt` |
 
-### 3. Icon und Logo (optional)
+### 3. Icon and logo (optional)
 
-Dateien unter `res/custom/branding/` ablegen, alle sind optional:
+Put files in `res/custom/branding/`, all of them optional:
 
-- `icon.ico`: Programm-, Tray- und Fenstersymbol (mehrere Größen bis 256×256)
-- `icon.png`: Symbol in der Oberfläche
-- `logo.png`, `logo_light.png`, `logo_dark.png`: Logo oben im Hauptfenster, höchstens 300×60
+- `icon.ico`: program, tray and window icon (several sizes up to 256×256)
+- `icon.png`: icon in the UI
+- `logo.png`, `logo_light.png`, `logo_dark.png`: logo at the top of the main window, at most 300×60
 
-## Pro Kunde
+## Per customer
 
-### 1. Konfiguration signieren
+### 1. Sign the config
 
 ```bash
 mkdir -p res/custom/customers
-cp res/custom/quicksupport.example.json res/custom/customers/kunde-a.json
-# bei Bedarf anpassen, dann:
-python3 res/custom/client_config.py sign ~/lopaurdesk-config.key res/custom/customers/kunde-a.json
+cp res/custom/quicksupport.example.json res/custom/customers/customer-a.json
+# adjust if needed, then:
+python3 res/custom/client_config.py sign ~/lopaurdesk-config.key res/custom/customers/customer-a.json
 ```
 
-`res/custom/customers/` und `*.key` sind per `.gitignore` ausgeschlossen. Die
-Ausgabe von `sign` ist der Inhalt der `custom.txt`.
+`res/custom/customers/` and `*.key` are excluded by `.gitignore`. The output of
+`sign` is the content of `custom.txt`.
 
-Zum Prüfen:
+To check it:
 
 ```bash
 python3 res/custom/client_config.py verify --quicksupport <public-key> < custom.txt
 ```
 
-Die Werte in `quicksupport.example.json` bedeuten:
+The values in `quicksupport.example.json` mean:
 
-- `conn-type: incoming`: nur eingehende Verbindungen
-- `disable-installation`, `disable-settings`, `disable-ab`, `disable-account`: Installieren, Einstellungen, Adressbuch und Login sind ausgeblendet
-- `verification-method: use-temporary-password`: nur das angezeigte Einmal-Passwort gilt
-- `enable-webrtc: N`: keine WebRTC-Verbindungen, also auch keine Anfragen an die öffentlichen STUN-Server (Cloudflare, Google u. a.)
-- `hide-powered-by-me: Y`: blendet den „Powered by RustDesk“-Link aus
+- `conn-type: incoming`: incoming connections only
+- `disable-installation`, `disable-settings`, `disable-ab`, `disable-account`: installation, settings, address book and login are hidden
+- `verification-method: use-temporary-password`: only the one-time password shown on screen is accepted
+- `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
+- `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 
-Weitere Schlüssel: https://rustdesk.com/docs/en/self-host/client-configuration/advanced-settings/
+More keys: https://rustdesk.com/docs/en/self-host/client-configuration/advanced-settings/
 
-### 2. Environment anlegen
+### 2. Create an environment
 
-GitHub → Settings → **Environments** → New environment, z. B. `kunde-a`. Dort als
-**Environment secrets**:
+GitHub → Settings → **Environments** → New environment, e.g. `customer-a`. Add
+these **environment secrets** there:
 
-| Secret | Pflicht | Inhalt |
+| Secret | Required | Content |
 |---|---|---|
-| `RENDEZVOUS_SERVER` | ja | ID-Server, z. B. `rd.example.com` oder `rd.example.com:21116` |
-| `RS_PUB_KEY` | ja | Public Key des Servers (`id_ed25519.pub` von hbbs) |
-| `API_SERVER` | nein | z. B. `https://rd.example.com`; leer, wenn du keinen API-Server betreibst |
-| `CUSTOM_CLIENT_CONFIG` | ja | Ausgabe von `client_config.py sign` |
+| `RENDEZVOUS_SERVER` | yes | ID server, e.g. `rd.example.com` or `rd.example.com:21116` |
+| `RS_PUB_KEY` | yes | the server's public key (`id_ed25519.pub` of hbbs) |
+| `API_SERVER` | no | e.g. `https://rd.example.com`; leave empty if you run no API server |
+| `CUSTOM_CLIENT_CONFIG` | yes | output of `client_config.py sign` |
 
-Gelten Server und Key für alle Kunden, kannst du sie auch einmal als
-Repository-Secrets anlegen. Environment-Secrets überschreiben sie.
+If server and key are the same for all customers, you can also set them once as
+repository secrets. Environment secrets override them.
 
-### 3. Bauen
+### 3. Build
 
-Actions → „Custom QuickSupport client (Windows)“ → Run workflow → Environment
-wählen. Der erste Lauf dauert lange (vcpkg baut ffmpeg u. a.), danach greift der
-Cache. Ergebnis: das Artefakt `<App>-QuickSupport-<kunde>-<version>-unsigned` mit
+Actions → "Custom QuickSupport client (Windows)" → Run workflow → pick the
+environment. The first run takes long (vcpkg builds ffmpeg and others), later
+runs use the cache. Result: the artifact
+`<App>-QuickSupport-<customer>-<version>-unsigned` containing
 `<App>-QuickSupport.exe`.
 
-## Verhalten beim Kunden
+## Behavior on the customer's machine
 
-- `<App>-QuickSupport.exe` startet ohne Adminrechte. Die exe entpackt sich in einen
-  eigenen Ordner, eine Installation findet nicht statt.
-- Endet der Dateiname auf **`-qs.exe`** (z. B. `LopaurDesk-qs.exe`), startet der
-  Client im Quick-Support-Modus. Er fragt beim Start per UAC nach Adminrechten,
-  danach kannst du auch UAC-Dialoge und Admin-Fenster bedienen. Das schaltet nur
-  der Dateiname um, ein neuer Build ist nicht nötig.
+- `<App>-QuickSupport.exe` starts without admin rights. The exe unpacks itself
+  into its own folder; nothing is installed.
+- If the file name ends in **`-qs.exe`** (e.g. `LopaurDesk-qs.exe`), the client
+  starts in quick support mode. It asks for admin rights via UAC at startup,
+  after which you can also operate UAC dialogs and elevated windows. Only the
+  file name switches this; no rebuild is needed.
 
-## Grenzen
+## Limits
 
-- **Unsigniert:** SmartScreen und Virenscanner werden warnen, bis ein
-  Code-Signing-Schritt eingebaut ist.
-- **Öffentliches Repo:** Workflow-Artefakte kann jeder angemeldete GitHub-Nutzer
-  herunterladen. Sie werden deshalb nach 7 Tagen gelöscht. Server und
-  Konfiguration stecken ohnehin in der exe.
-- **AGPL-3.0:** Wer die exe weitergibt, muss den Quellcode anbieten, z. B. als Link
-  auf dieses Repo.
+- **Unsigned:** SmartScreen and antivirus software will warn until a code
+  signing step is added.
+- **Public repo:** any signed-in GitHub user can download workflow artifacts.
+  They are therefore deleted after 7 days. Server and config are inside the exe
+  anyway.
+- **AGPL-3.0:** whoever passes the exe on has to offer the source code, e.g. as
+  a link to this repo.
