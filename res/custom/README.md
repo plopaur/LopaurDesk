@@ -82,8 +82,19 @@ The values in `quicksupport.example.json` mean:
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 - `quit-button-text`: label of the quit button, so the customer sees that it ends the remote support session (default "Quit", translated)
 
-Optionally add a support hint, e.g. the phone number the customer should call.
-It is shown in bold under the ID/password tip; without it the window is unchanged:
+Optionally add the phone number the customer should call. It is shown in bold
+under the ID/password tip, below a label in the client's language ("Please
+call:", German "Bitte anrufen:"); without it the window is unchanged:
+
+```json
+"support-phone": "+43 1 234 5678"
+```
+
+Labels for more languages go into `SUPPORT_PHONE_LABELS` in `patch.py`; other
+languages show the English label.
+
+For any other text, add a support hint. It is shown in bold as written, in
+every language, above the phone number:
 
 ```json
 "support-hint": "Please call us: +43 1 234 5678"

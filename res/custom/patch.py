@@ -41,6 +41,11 @@ UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
 # Brand blue of lopaur.com, in place of RustDesk's blue in the About box, on
 # the app's own buttons and beside the ID and password in the main window.
 BRAND_COLOR = "0xFF1F4E79"
+# Label shown above "support-phone" from custom.txt. The English key needs no
+# entry; other languages get theirs added to src/lang/<code>.rs, the rest show
+# the English key.
+SUPPORT_PHONE_KEY = "Please call:"
+SUPPORT_PHONE_LABELS = {"de": "Bitte anrufen:"}
 
 # Optional branding files, copied into the dist folder where RustDesk looks for
 # a custom client's icon and logos at runtime.
@@ -126,8 +131,9 @@ def prebuild():
     replace_once(rc, '"OriginalFilename", "rustdesk.exe"', f'"OriginalFilename", "{app}.exe"')
     replace_once(rc, '"ProductName", "RustDesk"', f'"ProductName", "{app}"')
 
-    # A "support-hint" string in custom.txt (e.g. a phone number) is shown
-    # under the ID/password tip; without it the window is unchanged.
+    # A "support-hint" string in custom.txt is shown under the ID/password tip,
+    # and a "support-phone" below it with a translated label; without them the
+    # window is unchanged.
     insert_after_once(
         "flutter/lib/desktop/pages/desktop_home_page.dart",
         "            Text(\n"
@@ -148,6 +154,19 @@ def prebuild():
             "                    ?.copyWith(fontWeight: FontWeight.bold),",
             "              ),",
             "            ),",
+            "          if (!isOutgoingOnly &&",
+            '              bind.mainGetHardOption(key: "support-phone").isNotEmpty)',
+            "            Padding(",
+            "              padding: const EdgeInsets.only(top: 10.0),",
+            "              child: SelectableText(",
+            f"                '${{translate(\"{SUPPORT_PHONE_KEY}\")}}\\n'",
+            """                    '${bind.mainGetHardOption(key: "support-phone")}',""",
+            "                style: Theme.of(context)",
+            "                    .textTheme",
+            "                    .bodyMedium",
+            "                    ?.copyWith(fontWeight: FontWeight.bold),",
+            "              ),",
+            "            ),",
             "          if (!isOutgoingOnly)",
             "            InkWell(",
             f"              onTap: () => launchUrl(Uri.parse('{privacy}')),",
@@ -161,6 +180,13 @@ def prebuild():
             "            ).marginOnly(top: 8.0),",
         ],
     )
+
+    for lang, label in SUPPORT_PHONE_LABELS.items():
+        replace_once(
+            f"src/lang/{lang}.rs",
+            "    ].iter().cloned().collect();",
+            f'        ("{SUPPORT_PHONE_KEY}", "{label}"),\n    ].iter().cloned().collect();',
+        )
 
     # About tab: own links, own copyright, and the AGPL source link in place
     # of RustDesk's slogan.
