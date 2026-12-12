@@ -75,6 +75,13 @@ The values in `quicksupport.example.json` mean:
 - `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 
+Optionally add a support hint, e.g. the phone number the customer should call.
+It is shown in bold under the ID/password tip; without it the window is unchanged:
+
+```json
+"support-hint": "Please call us: +43 1 234 5678"
+```
+
 More keys: https://rustdesk.com/docs/en/self-host/client-configuration/advanced-settings/
 
 ### 2. Create an environment

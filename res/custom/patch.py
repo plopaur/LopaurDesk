@@ -58,7 +58,10 @@ def env(name, pattern=None, required=True):
 def replace_once(rel_path, old, new):
     path = ROOT / rel_path
     data = path.read_bytes()
-    old_b, new_b = old.encode("utf-8"), new.encode("utf-8")
+    # The Windows runner checks out with CRLF; match multi-line text either way.
+    nl = "\r\n" if b"\r\n" in data else "\n"
+    old_b = old.replace("\n", nl).encode("utf-8")
+    new_b = new.replace("\n", nl).encode("utf-8")
     count = data.count(old_b)
     if count != 1:
         fail(f"{rel_path}: expected one occurrence of {old!r}, found {count}")
@@ -67,11 +70,7 @@ def replace_once(rel_path, old, new):
 
 
 def insert_after_once(rel_path, anchor, lines):
-    path = ROOT / rel_path
-    data = path.read_bytes()
-    nl = b"\r\n" if b"\r\n" in data else b"\n"
-    insertion = b"".join(nl + line.encode("utf-8") for line in lines)
-    replace_once(rel_path, anchor, anchor + insertion.decode("utf-8"))
+    replace_once(rel_path, anchor, anchor + "".join("\n" + line for line in lines))
 
 
 def prebuild():
@@ -114,6 +113,31 @@ def prebuild():
     replace_once(rc, f'"LegalCopyright", "{UPSTREAM_COPYRIGHT}"', f'"LegalCopyright", "{copyright_}"')
     replace_once(rc, '"OriginalFilename", "rustdesk.exe"', f'"OriginalFilename", "{app}.exe"')
     replace_once(rc, '"ProductName", "RustDesk"', f'"ProductName", "{app}"')
+
+    # A "support-hint" string in custom.txt (e.g. a phone number) is shown
+    # under the ID/password tip; without it the window is unchanged.
+    insert_after_once(
+        "flutter/lib/desktop/pages/desktop_home_page.dart",
+        "            Text(\n"
+        '              translate("desk_tip"),\n'
+        "              overflow: TextOverflow.clip,\n"
+        "              style: Theme.of(context).textTheme.bodySmall,\n"
+        "            ),",
+        [
+            "          if (!isOutgoingOnly &&",
+            '              bind.mainGetHardOption(key: "support-hint").isNotEmpty)',
+            "            Padding(",
+            "              padding: const EdgeInsets.only(top: 10.0),",
+            "              child: SelectableText(",
+            '                bind.mainGetHardOption(key: "support-hint"),',
+            "                style: Theme.of(context)",
+            "                    .textTheme",
+            "                    .bodyMedium",
+            "                    ?.copyWith(fontWeight: FontWeight.bold),",
+            "              ),",
+            "            ),",
+        ],
+    )
 
     icon = BRANDING_DIR / "icon.ico"
     if icon.is_file():
