@@ -1,8 +1,13 @@
 {
   "conn-type": "outgoing",
+  "disable-account": "Y",
+  "default-settings": {
+    "allow-monitor-switch-main-toolbar": "Y"
+  },
   "override-settings": {
     "display-name": "Lopaur Solutions",
     "enable-lan-discovery": "N",
-    "enable-webrtc": "N"
+    "enable-webrtc": "N",
+    "hide-powered-by-me": "Y"
   }
 }

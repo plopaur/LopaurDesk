@@ -279,6 +279,13 @@ def prebuild():
         "              style: TextStyle(\n"
         "                  color: selected ? Colors.white : null,",
     )
+    # A WebRTC switch the config locks only shows a grayed-out checkbox.
+    replace_once(
+        about,
+        "      if (!incomingOnly) ...webrtcOptions(context),",
+        "      if (!incomingOnly && !isOptionFixed(kOptionEnableWebrtc))\n"
+        "        ...webrtcOptions(context),",
+    )
 
     replace_once(
         "flutter/lib/common.dart",
