@@ -39,7 +39,8 @@ URL_RE = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~/\-]*)?$")
 UPSTREAM_COPYRIGHT = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
 UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
 # Brand blue of lopaur.com, in place of RustDesk's blue in the About box, on
-# the app's own buttons and beside the ID and password in the main window.
+# the app's own buttons, beside the ID and password in the main window and as
+# the accent and primary color of the light and dark theme.
 BRAND_COLOR = "0xFF1F4E79"
 # Label shown above "support-phone" from custom.txt. The English key needs no
 # entry; other languages get theirs added to src/lang/<code>.rs, the rest show
@@ -217,6 +218,21 @@ def prebuild():
         "flutter/lib/common.dart",
         "static const Color button = Color(0xFF2C8CFF);",
         f"static const Color button = Color({BRAND_COLOR});",
+    )
+    theme = "flutter/lib/common.dart"
+    brand_rgb = BRAND_COLOR[4:]
+    replace_once(theme, "static const Color accent = Color(0xFF0071FF);", f"static const Color accent = Color({BRAND_COLOR});")
+    replace_once(theme, "static const Color accent50 = Color(0x770071FF);", f"static const Color accent50 = Color(0x77{brand_rgb});")
+    replace_once(theme, "static const Color accent80 = Color(0xAA0071FF);", f"static const Color accent80 = Color(0xAA{brand_rgb});")
+    replace_once(
+        theme,
+        "primary: Colors.blue, secondary: accent, background: grayBg),",
+        f"primary: Color({BRAND_COLOR}), secondary: accent, background: grayBg),",
+    )
+    replace_once(
+        theme,
+        "      primary: Colors.blue,\n      secondary: accent,\n      background: Color(0xFF24252B),",
+        f"      primary: Color({BRAND_COLOR}),\n      secondary: accent,\n      background: Color(0xFF24252B),",
     )
     home = "flutter/lib/desktop/pages/desktop_home_page.dart"
     replace_once(
