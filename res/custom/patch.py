@@ -340,6 +340,34 @@ def prebuild():
         "                                ? Color(0xFFDDDDDD)\n"
         "                                : Color(0xFF757575),",
     )
+    # Quality monitor: name the transport of the session, which the desktop
+    # client otherwise only shows in the tooltip of the session tab.
+    overlay = "flutter/lib/common/widgets/overlay.dart"
+    insert_after_once(
+        overlay,
+        "  QualityMonitor(this.qualityMonitorModel);",
+        [
+            "",
+            "  String _transport(FfiModel ffiModel) {",
+            "    final type = ffiModel.cachedPeerData.streamType == 'Relay'",
+            "        ? 'TCP'",
+            "        : ffiModel.cachedPeerData.streamType;",
+            "    final kind = ffiModel.direct == true ? 'Direct' : 'Relay';",
+            "    return type.isEmpty ? kind : '$kind ($type)';",
+            "  }",
+        ],
+    )
+    insert_after_once(
+        overlay,
+        "                      _row(\"Chroma\", qualityMonitorModel.data.chroma ?? '-'),",
+        [
+            "                      if (!isWeb &&",
+            "                          qualityMonitorModel.parent.target?.ffiModel.direct !=",
+            "                              null)",
+            "                        _row(\"Connection\",",
+            "                            _transport(qualityMonitorModel.parent.target!.ffiModel)),",
+        ],
+    )
     # Install and help cards: the same brand gradient as the connection card.
     replace_once(
         home,
