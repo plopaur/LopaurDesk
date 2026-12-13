@@ -1,0 +1,8 @@
+{
+  "conn-type": "outgoing",
+  "override-settings": {
+    "display-name": "Lopaur Solutions",
+    "enable-lan-discovery": "N",
+    "enable-webrtc": "N"
+  }
+}

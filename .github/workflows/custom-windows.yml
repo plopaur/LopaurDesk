@@ -1,6 +1,7 @@
-name: Custom QuickSupport client (Windows)
+name: Custom client (Windows)
 
-# Builds a branded, portable, incoming-only client for one customer.
+# Builds a branded, portable client for one customer environment: an
+# incoming-only QuickSupport client or an outgoing-only technician client.
 # Setup and the variables/secrets it reads: res/custom/README.md
 
 on:
@@ -10,6 +11,13 @@ on:
         description: "Customer environment (Settings > Environments)"
         type: environment
         required: true
+      variant:
+        description: "Client variant, must match the config in the environment"
+        type: choice
+        options:
+          - quicksupport
+          - technician
+        default: quicksupport
 
 permissions:
   contents: read
@@ -36,7 +44,7 @@ jobs:
       target_version: Windows10
 
   build-quicksupport:
-    name: QuickSupport for ${{ inputs.customer }}
+    name: ${{ inputs.variant == 'technician' && 'Technician' || 'QuickSupport' }} for ${{ inputs.customer }}
     needs: [generate-bridge, build-RustDeskTempTopMostWindow]
     runs-on: windows-2022
     environment: ${{ inputs.customer }}
@@ -47,6 +55,8 @@ jobs:
       CUSTOM_WEBSITE_URL: ${{ vars.CUSTOM_WEBSITE_URL }}
       CUSTOM_PRIVACY_URL: ${{ vars.CUSTOM_PRIVACY_URL }}
       CUSTOM_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+      VARIANT: ${{ inputs.variant }}
+      VARIANT_NAME: ${{ inputs.variant == 'technician' && 'Technician' || 'QuickSupport' }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -56,13 +66,13 @@ jobs:
 
       - name: Check the customer config
         # Fails before the long build when the config is missing, unsigned with
-        # CUSTOM_CONFIG_PUBLIC_KEY, or not a QuickSupport config.
+        # CUSTOM_CONFIG_PUBLIC_KEY, or not a config of the chosen variant.
         shell: bash
         env:
           CUSTOM_CLIENT_CONFIG: ${{ secrets.CUSTOM_CLIENT_CONFIG }}
         run: |
           pip3 install --only-binary=:all: cryptography==51.0.1
-          python3 res/custom/client_config.py verify --quicksupport "$CUSTOM_CONFIG_PUBLIC_KEY" > /dev/null
+          python3 res/custom/client_config.py verify "--$VARIANT" "$CUSTOM_CONFIG_PUBLIC_KEY" > /dev/null
 
       - name: Patch branding and server
         shell: bash
@@ -192,14 +202,14 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/${CUSTOM_APP_NAME}.exe"
           popd
           mkdir -p ./output
-          mv ./target/release/rustdesk-portable-packer.exe "./output/${CUSTOM_APP_NAME}-QuickSupport.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./output/${CUSTOM_APP_NAME}-${VARIANT_NAME}.exe"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           sha256sum ./output/*.exe
 
       - name: Upload
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: ${{ vars.CUSTOM_APP_NAME }}-QuickSupport-${{ inputs.customer }}-${{ env.VERSION }}-unsigned
+          name: ${{ vars.CUSTOM_APP_NAME }}-${{ env.VARIANT_NAME }}-${{ inputs.customer }}-${{ env.VERSION }}-unsigned
           path: ./output/*.exe
           if-no-files-found: error
           retention-days: 7

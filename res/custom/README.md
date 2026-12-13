@@ -124,9 +124,9 @@ repository secrets. Environment secrets override them.
 
 ### 3. Build
 
-Actions → "Custom QuickSupport client (Windows)" → Run workflow → pick the
-environment. The first run takes long (vcpkg builds ffmpeg and others), later
-runs use the cache. Result: the artifact
+Actions → "Custom client (Windows)" → Run workflow → pick the environment and
+the variant `quicksupport`. The first run takes long (vcpkg builds ffmpeg and
+others), later runs use the cache. Result: the artifact
 `<App>-QuickSupport-<customer>-<version>-unsigned` containing
 `<App>-QuickSupport.exe`.
 
@@ -138,6 +138,27 @@ runs use the cache. Result: the artifact
   starts in quick support mode. It asks for admin rights via UAC at startup,
   after which you can also operate UAC dialogs and elevated windows. Only the
   file name switches this; no rebuild is needed.
+
+## Technician client
+
+`technician.example.json` is a config for your own client, the one you connect
+from:
+
+- `conn-type: outgoing`: outgoing connections only, the client has no ID of its
+  own to reach it
+- `display-name: Lopaur Solutions`: the name the customer sees in the
+  connection window, in place of your login name. Use one config per technician
+  for personal names. The customer's client shows whatever name the connecting
+  client sends, so it is a hint for the customer, not a proof of who connects.
+- `enable-lan-discovery: N`, `enable-webrtc: N`: as in the QuickSupport config
+
+To build it, sign the config like a customer's, put it into its own
+environment (e.g. `technician`) with the same secrets as above, and run the
+workflow with that environment and the variant `technician`. The check step
+stops the build if the variant and the config do not match. Result: the
+artifact `<App>-Technician-<environment>-<version>-unsigned` containing
+`<App>-Technician.exe`. Unlike the QuickSupport config, this one allows
+installing the client.
 
 ## Limits
 

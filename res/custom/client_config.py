@@ -10,7 +10,9 @@ Needs the `cryptography` package: pip install cryptography
   client_config.py keygen KEY_FILE          new signing key; prints the public key
   client_config.py sign KEY_FILE CONFIG     prints custom.txt for CONFIG (json)
   client_config.py verify PUBLIC_KEY        checks custom.txt read from stdin or
-                                            $CUSTOM_CLIENT_CONFIG, prints its json
+                                            $CUSTOM_CLIENT_CONFIG, prints its json;
+                                            --quicksupport or --technician also
+                                            checks it is a config of that variant
 """
 
 import argparse
@@ -36,6 +38,8 @@ NESTED_KEYS = {"default-settings", "override-settings"}
 # What makes a client a QuickSupport client: started on demand, never installed,
 # accepts connections but cannot make any.
 QUICKSUPPORT_REQUIRED = {"conn-type": "incoming", "disable-installation": "Y"}
+# A technician client only makes connections and cannot be reached.
+TECHNICIAN_REQUIRED = {"conn-type": "outgoing"}
 
 
 def fail(msg):
@@ -122,6 +126,10 @@ def cmd_verify(args):
         for k, v in QUICKSUPPORT_REQUIRED.items():
             if config.get(k) != v:
                 fail(f'a QuickSupport config needs "{k}": "{v}"')
+    if args.technician:
+        for k, v in TECHNICIAN_REQUIRED.items():
+            if config.get(k) != v:
+                fail(f'a technician config needs "{k}": "{v}"')
     print(json.dumps(config, indent=2, ensure_ascii=False))
 
 
@@ -140,7 +148,9 @@ def main():
     p.set_defaults(func=cmd_sign)
     p = sub.add_parser("verify")
     p.add_argument("public_key")
-    p.add_argument("--quicksupport", action="store_true")
+    variant = p.add_mutually_exclusive_group()
+    variant.add_argument("--quicksupport", action="store_true")
+    variant.add_argument("--technician", action="store_true")
     p.set_defaults(func=cmd_verify)
     args = parser.parse_args()
     args.func(args)
