@@ -78,6 +78,9 @@ The values in `quicksupport.example.json` mean:
 - `conn-type: incoming`: incoming connections only
 - `disable-installation`, `disable-settings`, `disable-ab`, `disable-account`: installation, settings, address book and login are hidden
 - `verification-method: use-temporary-password`: only the one-time password shown on screen is accepted
+- `allow-auto-disconnect: Y`, `auto-disconnect-timeout: 15`: a session ends after
+  15 minutes without mouse or keyboard input from the technician, so a
+  forgotten session does not stay open. A session spent only watching ends too
 - `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 - `hide-stop-service: Y`: hides the "Service" stop button in the settings; a
@@ -150,7 +153,28 @@ from:
   connection window, in place of your login name. Use one config per technician
   for personal names. The customer's client shows whatever name the connecting
   client sends, so it is a hint for the customer, not a proof of who connects.
-- `enable-lan-discovery: N`, `enable-webrtc: N`: as in the QuickSupport config
+- `disable-account: Y`: hides the "Account" tab and "Ask for note at end of
+  connection"; both need an API server to log in to
+- `enable-lan-discovery: N`, `enable-webrtc: N`, `hide-powered-by-me: Y`: as in
+  the QuickSupport config. `patch.py` also hides the WebRTC switch in the
+  settings whenever the config locks it
+- `hide-server-settings: Y`: hides the ID/relay server setting, so the built-in
+  server cannot be changed by mistake; the proxy setting stays
+- `hide-websocket-settings: Y`: hides "Use WebSocket", which the open source
+  server does not support
+
+The keys under `default-settings` are only initial values; each can still be
+changed in the settings or in a session:
+
+- `allow-monitor-switch-main-toolbar`, `show-monitors-toolbar`: monitor
+  buttons in the session toolbar
+- `view-style: adaptive`: the remote screen is scaled to the window
+- `disable-audio: Y`: no sound from the customer's machine
+- `show-quality-monitor: Y`: speed, frame rate, delay, bitrate, codec and
+  chroma are shown. Whether the session is direct or relayed is not among
+  them: hover the shield icon in the session tab for that
+- `follow-remote-cursor: Y`, `show-remote-cursor: Y`: the view follows the
+  customer's mouse to other monitors and shows it while the customer moves it
 
 To build it, sign the config like a customer's, put it into its own
 environment (e.g. `technician`) with the same secrets as above, and run the

@@ -327,6 +327,27 @@ def prebuild():
             f"color: {hover}.value\n{pad}? textColor\n{pad}: Theme.of(context).brightness == Brightness.dark\n"
             f"{pad}    ? Color(0xFFDDDDDD)\n{pad}    : Color(0xFF757575),",
         )
+    # The settings gear of the outgoing-only window, colored like the
+    # password icons above.
+    replace_once(
+        home,
+        "                        color: _editHover.value\n"
+        "                            ? textColor\n"
+        "                            : Colors.grey.withOpacity(0.5),",
+        "                        color: _editHover.value\n"
+        "                            ? textColor\n"
+        "                            : Theme.of(context).brightness == Brightness.dark\n"
+        "                                ? Color(0xFFDDDDDD)\n"
+        "                                : Color(0xFF757575),",
+    )
+    # Install and help cards: the same brand gradient as the connection card.
+    replace_once(
+        home,
+        "                  Color.fromARGB(255, 226, 66, 188),\n"
+        "                  Color.fromARGB(255, 244, 114, 124),",
+        "                  Color(0xFF2F75B6),\n"
+        f"                  Color({BRAND_COLOR}),",
+    )
     # The brand blue is too dark for the tab icons on the dark title bar: they
     # take the color of the tab label, like the icons of the settings sidebar.
     replace_once(
