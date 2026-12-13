@@ -302,6 +302,31 @@ def prebuild():
         "            decoration: BoxDecoration(color: MyTheme.accent),",
         f"            decoration: BoxDecoration(color: Color({BRAND_COLOR})),",
     )
+    # The light gray password icons are barely visible on the light theme.
+    for hover, indent in (("refreshHover", 38), ("editHover", 36)):
+        pad = " " * indent
+        replace_once(
+            home,
+            f"color: {hover}.value\n{pad}? textColor\n{pad}: Color(0xFFDDDDDD),",
+            f"color: {hover}.value\n{pad}? textColor\n{pad}: Theme.of(context).brightness == Brightness.dark\n"
+            f"{pad}    ? Color(0xFFDDDDDD)\n{pad}    : Color(0xFF757575),",
+        )
+    # The brand blue is too dark for the tab icons on the dark title bar: they
+    # take the color of the tab label, like the icons of the settings sidebar.
+    replace_once(
+        "flutter/lib/desktop/widgets/tabbar_widget.dart",
+        "      selectedTabIconColor: MyTheme.accent,\n"
+        "      unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),",
+        "      selectedTabIconColor: Colors.white,\n"
+        "      unSelectedTabIconColor: Color.fromARGB(255, 192, 192, 192),",
+    )
+    # Card of the incoming connection: from a lighter shade of the brand blue
+    # down to the brand blue itself.
+    replace_once(
+        "flutter/lib/desktop/pages/server_page.dart",
+        "            Color(0xff00bfe1),\n            Color(0xff0071ff),",
+        f"            Color(0xFF2F75B6),\n            Color({BRAND_COLOR}),",
+    )
 
     icon = BRANDING_DIR / "icon.ico"
     if icon.is_file():
