@@ -81,6 +81,14 @@ The values in `quicksupport.example.json` mean:
 - `allow-auto-disconnect: Y`, `auto-disconnect-timeout: 15`: a session ends after
   15 minutes without mouse or keyboard input from the technician, so a
   forgotten session does not stay open. A session spent only watching ends too
+- `enable-block-input`, `enable-camera`, `enable-privacy-mode`,
+  `enable-terminal`, `enable-tunnel`: `N`. The technician cannot lock the
+  customer's mouse and keyboard, view the webcam, black out the customer's
+  screen, open a shell the customer does not see, or tunnel TCP into the
+  customer's network. Keyboard and mouse, clipboard, file transfer, audio,
+  recording and restart stay allowed. The customer can still grant blocking
+  input and privacy mode for the current session in the connection window;
+  webcam, shell and tunnel stay off
 - `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 - `hide-stop-service: Y`: hides the "Service" stop button in the settings; a
@@ -155,9 +163,15 @@ from:
   client sends, so it is a hint for the customer, not a proof of who connects.
 - `disable-account: Y`: hides the "Account" tab and "Ask for note at end of
   connection"; both need an API server to log in to
+- `disable-installation: Y`: hides "Install". Installing would only add a
+  program folder and shortcuts: an outgoing-only client gets no service and
+  no tray autostart
 - `enable-lan-discovery: N`, `enable-webrtc: N`, `hide-powered-by-me: Y`: as in
   the QuickSupport config. `patch.py` also hides the WebRTC switch in the
   settings whenever the config locks it
+- `hide-remote-printer-settings: Y`: hides the "Printer" tab. Remote printing
+  needs the printer driver of an installed client on the customer's machine,
+  which QuickSupport never has
 - `hide-server-settings: Y`: hides the ID/relay server setting, so the built-in
   server cannot be changed by mistake; the proxy setting stays
 - `hide-websocket-settings: Y`: hides "Use WebSocket", which the open source
@@ -181,8 +195,7 @@ environment (e.g. `technician`) with the same secrets as above, and run the
 workflow with that environment and the variant `technician`. The check step
 stops the build if the variant and the config do not match. Result: the
 artifact `<App>-Technician-<environment>-<version>-unsigned` containing
-`<App>-Technician.exe`. Unlike the QuickSupport config, this one allows
-installing the client.
+`<App>-Technician.exe`.
 
 ## Limits
 

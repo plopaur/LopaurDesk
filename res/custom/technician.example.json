@@ -1,6 +1,7 @@
 {
   "conn-type": "outgoing",
   "disable-account": "Y",
+  "disable-installation": "Y",
   "default-settings": {
     "allow-monitor-switch-main-toolbar": "Y",
     "view-style": "adaptive",
@@ -15,6 +16,7 @@
     "enable-lan-discovery": "N",
     "enable-webrtc": "N",
     "hide-powered-by-me": "Y",
+    "hide-remote-printer-settings": "Y",
     "hide-server-settings": "Y",
     "hide-websocket-settings": "Y"
   }
