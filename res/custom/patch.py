@@ -35,6 +35,7 @@ API_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?/?$")
 # The company also lands in a Dart string, so no quotes, backslash or `$`.
 COMPANY_RE = re.compile(r"^[^\"'\\$\x00-\x1f]{1,64}$")
 URL_RE = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~/\-]*)?$")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 UPSTREAM_COPYRIGHT = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
 UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
@@ -105,6 +106,8 @@ def prebuild():
     website = env("CUSTOM_WEBSITE_URL", URL_RE)
     privacy = env("CUSTOM_PRIVACY_URL", URL_RE)
     source = env("CUSTOM_SOURCE_URL", URL_RE)
+    # Set by GitHub Actions to the commit being built.
+    commit = env("GITHUB_SHA", COMMIT_RE, required=False)[:9]
     copyright_ = f"Copyright © {company}"
 
     hbb = "libs/hbb_common/src/config.rs"
@@ -211,6 +214,12 @@ def prebuild():
     replace_once(about, "} Purslane Tech Pte. Ltd.\\n$license'", f"}} {company}\\n$license'")
     replace_once(about, "translate('Slogan_tip'),", "'Based on RustDesk (AGPL-3.0)',")
     replace_once(about, "BoxDecoration(color: Color(0xFF2c8cff))", f"BoxDecoration(color: Color({BRAND_COLOR}))")
+    if commit:
+        replace_once(
+            about,
+            "child: Text('${translate('Version')}: $version')",
+            f"child: Text('${{translate('Version')}}: $version ({commit})')",
+        )
     insert_after_once(
         about,
         "                    translate('Website'),\n"
@@ -319,6 +328,12 @@ def prebuild():
         "      unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),",
         "      selectedTabIconColor: Colors.white,\n"
         "      unSelectedTabIconColor: Color.fromARGB(255, 192, 192, 192),",
+    )
+    # On the light theme the outlined icon of an inactive tab is brand blue too.
+    replace_once(
+        "flutter/lib/desktop/widgets/tabbar_widget.dart",
+        "      unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),",
+        f"      unSelectedTabIconColor: Color({BRAND_COLOR}),",
     )
     # Card of the incoming connection: from a lighter shade of the brand blue
     # down to the brand blue itself.
