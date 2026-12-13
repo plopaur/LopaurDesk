@@ -42,11 +42,17 @@ UPSTREAM_CONFIG_KEY = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM="
 # the app's own buttons, beside the ID and password in the main window and as
 # the accent and primary color of the light and dark theme.
 BRAND_COLOR = "0xFF1F4E79"
-# Label shown above "support-phone" from custom.txt. The English key needs no
-# entry; other languages get theirs added to src/lang/<code>.rs, the rest show
-# the English key.
+# Label shown above "support-phone" from custom.txt.
 SUPPORT_PHONE_KEY = "Please call:"
-SUPPORT_PHONE_LABELS = {"de": "Bitte anrufen:"}
+# Own texts for the client's language: the label above and suggested values for
+# "quit-button-text", which goes through translate() too. They are added to
+# src/lang/<code>.rs; English needs no entry, other languages show the key.
+TRANSLATIONS = {
+    "de": {
+        SUPPORT_PHONE_KEY: "Bitte anrufen:",
+        "End remote support": "Fernwartung beenden",
+    },
+}
 
 # Optional branding files, copied into the dist folder where RustDesk looks for
 # a custom client's icon and logos at runtime.
@@ -182,11 +188,19 @@ def prebuild():
         ],
     )
 
-    for lang, label in SUPPORT_PHONE_LABELS.items():
+    # A "quit-button-text" from custom.txt is translated like the default "Quit",
+    # so it can be one of the keys in TRANSLATIONS; any other text shows as is.
+    replace_once(
+        "flutter/lib/desktop/pages/desktop_home_page.dart",
+        "child: Text(quitButtonText.isEmpty ? translate('Quit') : quitButtonText),",
+        "child: Text(translate(quitButtonText.isEmpty ? 'Quit' : quitButtonText)),",
+    )
+    for lang, texts in TRANSLATIONS.items():
+        entries = "".join(f'        ("{key}", "{value}"),\n' for key, value in texts.items())
         replace_once(
             f"src/lang/{lang}.rs",
             "    ].iter().cloned().collect();",
-            f'        ("{SUPPORT_PHONE_KEY}", "{label}"),\n    ].iter().cloned().collect();',
+            entries + "    ].iter().cloned().collect();",
         )
 
     # About tab: own links, own copyright, and the AGPL source link in place

@@ -10,6 +10,6 @@
     "enable-webrtc": "N",
     "hide-powered-by-me": "Y",
     "hide-stop-service": "Y",
-    "quit-button-text": "Fernwartung beenden"
+    "quit-button-text": "End remote support"
   }
 }
