@@ -279,6 +279,13 @@ def prebuild():
         "              style: TextStyle(\n"
         "                  color: selected ? Colors.white : null,",
     )
+    # Updates are off in this build, so the "Auto update" checkbox of an
+    # installed client would do nothing.
+    replace_once(
+        about,
+        "    final showAutoUpdate = (isWindows && bind.mainIsInstalled()) ||",
+        "    final showAutoUpdate = (isWindows && bind.mainIsInstalled() && !bind.isCustomClient()) ||",
+    )
     # A WebRTC switch the config locks only shows a grayed-out checkbox.
     replace_once(
         about,
