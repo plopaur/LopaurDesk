@@ -228,6 +228,49 @@ def prebuild():
         ],
     )
 
+    # Settings sidebar: the dark brand blue is hard to read as text on the dark
+    # theme, so the selected entry gets it as background with white text, and
+    # the "Settings" title turns white there.
+    replace_once(
+        about,
+        "      style: const TextStyle(\n"
+        "        color: _accentColor,\n"
+        "        fontSize: _kTitleFontSize,",
+        "      style: TextStyle(\n"
+        "        color: Theme.of(context).brightness == Brightness.dark\n"
+        "            ? Colors.white\n"
+        "            : _accentColor,\n"
+        "        fontSize: _kTitleFontSize,",
+    )
+    replace_once(
+        about,
+        "      return SizedBox(\n"
+        "        width: _kTabWidth,\n"
+        "        height: _kTabHeight,\n"
+        "        child: InkWell(",
+        "      return Container(\n"
+        "        width: _kTabWidth,\n"
+        "        height: _kTabHeight,\n"
+        "        color: selected ? _accentColor : null,\n"
+        "        child: InkWell(",
+    )
+    replace_once(
+        about,
+        "              selected ? tab.selected : tab.unselected,\n"
+        "              color: selected ? _accentColor : null,",
+        "              selected ? tab.selected : tab.unselected,\n"
+        "              color: selected ? Colors.white : null,",
+    )
+    replace_once(
+        about,
+        "              translate(tab.label),\n"
+        "              style: TextStyle(\n"
+        "                  color: selected ? _accentColor : null,",
+        "              translate(tab.label),\n"
+        "              style: TextStyle(\n"
+        "                  color: selected ? Colors.white : null,",
+    )
+
     replace_once(
         "flutter/lib/common.dart",
         "static const Color button = Color(0xFF2C8CFF);",
