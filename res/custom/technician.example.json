@@ -1,5 +1,6 @@
 {
   "conn-type": "outgoing",
+  "app-name": "LopaurConnect",
   "disable-account": "Y",
   "disable-installation": "Y",
   "default-settings": {

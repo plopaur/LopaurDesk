@@ -35,7 +35,7 @@ GitHub → Settings → Secrets and variables → Actions → **Variables**:
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `CUSTOM_APP_NAME` | `LopaurDesk` | app and exe name: letters, digits, `-`, `_`, not `RustDesk` |
+| `CUSTOM_APP_NAME` | `LopaurDesk` | app and exe name unless the config sets `app-name`: letters, digits, `-`, `_`, not `RustDesk` |
 | `CUSTOM_COMPANY` | `Lopaur Solutions` | company in the file properties |
 | `CUSTOM_CONFIG_PUBLIC_KEY` | output of `keygen` | verification key for `custom.txt` |
 | `CUSTOM_WEBSITE_URL` | `https://lopaur.com` | "Website" link in the About tab |
@@ -76,6 +76,11 @@ python3 res/custom/client_config.py verify --quicksupport <public-key> < custom.
 The values in `quicksupport.example.json` mean:
 
 - `conn-type: incoming`: incoming connections only
+- `app-name: LopaurSupport`: name of the exe and of the running app, in place
+  of `CUSTOM_APP_NAME`: window title, `%APPDATA%\LopaurSupport` for settings,
+  the folder the exe unpacks into, logs and the check for a running instance.
+  So clients with different names on one PC share nothing. The exe's file
+  properties keep `CUSTOM_APP_NAME`
 - `disable-installation`, `disable-settings`, `disable-ab`, `disable-account`: installation, settings, address book and login are hidden
 - `verification-method: use-temporary-password`: only the one-time password shown on screen is accepted
 - `allow-auto-disconnect: Y`, `auto-disconnect-timeout: 15`: a session ends after
@@ -138,14 +143,15 @@ repository secrets. Environment secrets override them.
 Actions → "Custom client (Windows)" → Run workflow → pick the environment and
 the variant `quicksupport`. The first run takes long (vcpkg builds ffmpeg and
 others), later runs use the cache. Result: the artifact
-`<App>-QuickSupport-<customer>-<version>-unsigned` containing
-`<App>-QuickSupport.exe`.
+`<Name>-<customer>-<version>-unsigned` containing `<Name>.exe`. `<Name>` is
+the config's `app-name`, e.g. `LopaurSupport`; without one it is
+`<App>-QuickSupport`.
 
 ## Behavior on the customer's machine
 
-- `<App>-QuickSupport.exe` starts without admin rights. The exe unpacks itself
-  into its own folder; nothing is installed.
-- If the file name ends in **`-qs.exe`** (e.g. `LopaurDesk-qs.exe`), the client
+- `<Name>.exe` starts without admin rights. The exe unpacks itself into its
+  own folder, `%LOCALAPPDATA%\<name>`; nothing is installed.
+- If the file name ends in **`-qs.exe`** (e.g. `LopaurSupport-qs.exe`), the client
   starts in quick support mode. It asks for admin rights via UAC at startup,
   after which you can also operate UAC dialogs and elevated windows. Only the
   file name switches this; no rebuild is needed.
@@ -157,6 +163,8 @@ from:
 
 - `conn-type: outgoing`: outgoing connections only, the client has no ID of its
   own to reach it
+- `app-name: LopaurConnect`: as in the QuickSupport config, so the client
+  runs beside a QuickSupport client on the same PC without sharing anything
 - `display-name: Lopaur Solutions`: the name the customer sees in the
   connection window, in place of your login name. Use one config per technician
   for personal names. The customer's client shows whatever name the connecting
@@ -195,8 +203,8 @@ To build it, sign the config like a customer's, put it into its own
 environment (e.g. `technician`) with the same secrets as above, and run the
 workflow with that environment and the variant `technician`. The check step
 stops the build if the variant and the config do not match. Result: the
-artifact `<App>-Technician-<environment>-<version>-unsigned` containing
-`<App>-Technician.exe`.
+artifact `LopaurConnect-<environment>-<version>-unsigned` containing
+`LopaurConnect.exe`, named after `app-name` as for QuickSupport.
 
 ## Limits
 

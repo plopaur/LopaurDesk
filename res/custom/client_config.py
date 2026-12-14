@@ -19,6 +19,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -40,6 +41,8 @@ NESTED_KEYS = {"default-settings", "override-settings"}
 QUICKSUPPORT_REQUIRED = {"conn-type": "incoming", "disable-installation": "Y"}
 # A technician client only makes connections and cannot be reached.
 TECHNICIAN_REQUIRED = {"conn-type": "outgoing"}
+# "app-name" also names the exe and the folders the client uses, as in patch.py.
+APP_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
 
 
 def fail(msg):
@@ -73,6 +76,9 @@ def check_config(config):
                 fail(f"{k} must be an object with string values")
         elif not isinstance(v, str):
             fail(f"{k} must be a string, the client ignores other values")
+    name = config.get("app-name")
+    if name is not None and (not APP_NAME_RE.match(name) or name.lower() == "rustdesk"):
+        fail("app-name needs 1-32 letters, digits, - or _, starting with a letter, and not RustDesk")
 
 
 def cmd_keygen(args):

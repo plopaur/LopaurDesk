@@ -14,11 +14,13 @@ Values come from the environment:
   CUSTOM_WEBSITE_URL    website linked in the About tab (required)
   CUSTOM_PRIVACY_URL    privacy statement, linked in the About tab and the main window (required)
   CUSTOM_SOURCE_URL     source code of this build, linked in the About tab (required, AGPL)
-  CUSTOM_CLIENT_CONFIG  signed custom.txt content (required for `dist`)
+  CUSTOM_CLIENT_CONFIG  signed custom.txt content (required for `dist`); its
+                        "app-name", if set, names the exe in place of CUSTOM_APP_NAME
 """
 
 import argparse
 import base64
+import json
 import os
 import re
 import shutil
@@ -422,6 +424,20 @@ def dist(dist_dir):
         fail("CUSTOM_CLIENT_CONFIG is not valid base64")
     if len(signed) <= 64:
         fail("CUSTOM_CLIENT_CONFIG is too short to be a signed config")
+    # The packer extracts to a folder named after the exe, so clients with their
+    # own app-name also get their own folder.
+    try:
+        client_name = json.loads(signed[64:]).get("app-name", "")
+    except ValueError:
+        fail("CUSTOM_CLIENT_CONFIG does not hold a json config")
+    if client_name:
+        if not isinstance(client_name, str) or not APP_NAME_RE.match(client_name):
+            fail("app-name in CUSTOM_CLIENT_CONFIG has an invalid format")
+        app = client_name
+    github_env = os.environ.get("GITHUB_ENV")
+    if github_env:
+        with open(github_env, "a", encoding="utf-8") as f:
+            f.write(f"CLIENT_NAME={client_name}\n")
 
     dist_dir = Path(dist_dir)
     exe = dist_dir / "rustdesk.exe"

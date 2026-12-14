@@ -44,7 +44,7 @@ jobs:
       target_version: Windows10
 
   build-quicksupport:
-    name: ${{ inputs.variant == 'technician' && 'Technician' || 'QuickSupport' }} for ${{ inputs.customer }}
+    name: ${{ inputs.variant == 'technician' && 'Connect' || 'QuickSupport' }} for ${{ inputs.customer }}
     needs: [generate-bridge, build-RustDeskTempTopMostWindow]
     runs-on: windows-2022
     environment: ${{ inputs.customer }}
@@ -56,7 +56,7 @@ jobs:
       CUSTOM_PRIVACY_URL: ${{ vars.CUSTOM_PRIVACY_URL }}
       CUSTOM_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
       VARIANT: ${{ inputs.variant }}
-      VARIANT_NAME: ${{ inputs.variant == 'technician' && 'Technician' || 'QuickSupport' }}
+      VARIANT_NAME: ${{ inputs.variant == 'technician' && 'Connect' || 'QuickSupport' }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -199,17 +199,21 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/${CUSTOM_APP_NAME}.exe"
+          # CLIENT_NAME is the config's app-name, set by `patch.py dist`.
+          inner="${CLIENT_NAME:-$CUSTOM_APP_NAME}"
+          out="${CLIENT_NAME:-$CUSTOM_APP_NAME-$VARIANT_NAME}"
+          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/${inner}.exe"
           popd
           mkdir -p ./output
-          mv ./target/release/rustdesk-portable-packer.exe "./output/${CUSTOM_APP_NAME}-${VARIANT_NAME}.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./output/${out}.exe"
           echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "OUTPUT_NAME=$out" >> "$GITHUB_ENV"
           sha256sum ./output/*.exe
 
       - name: Upload
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: ${{ vars.CUSTOM_APP_NAME }}-${{ env.VARIANT_NAME }}-${{ inputs.customer }}-${{ env.VERSION }}-unsigned
+          name: ${{ env.OUTPUT_NAME }}-${{ inputs.customer }}-${{ env.VERSION }}-unsigned
           path: ./output/*.exe
           if-no-files-found: error
           retention-days: 7

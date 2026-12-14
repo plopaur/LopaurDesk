@@ -1,5 +1,6 @@
 {
   "conn-type": "incoming",
+  "app-name": "LopaurSupport",
   "disable-installation": "Y",
   "disable-settings": "Y",
   "disable-ab": "Y",
