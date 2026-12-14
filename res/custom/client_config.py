@@ -11,8 +11,9 @@ Needs the `cryptography` package: pip install cryptography
   client_config.py sign KEY_FILE CONFIG     prints custom.txt for CONFIG (json)
   client_config.py verify PUBLIC_KEY        checks custom.txt read from stdin or
                                             $CUSTOM_CLIENT_CONFIG, prints its json;
-                                            --quicksupport or --technician also
-                                            checks it is a config of that variant
+                                            --quicksupport, --technician, --host
+                                            or --desk also checks it is a config
+                                            of that variant
 """
 
 import argparse
@@ -41,6 +42,8 @@ NESTED_KEYS = {"default-settings", "override-settings"}
 QUICKSUPPORT_REQUIRED = {"conn-type": "incoming", "disable-installation": "Y"}
 # A technician client only makes connections and cannot be reached.
 TECHNICIAN_REQUIRED = {"conn-type": "outgoing"}
+# A host is installed on a managed machine and only accepts connections.
+HOST_REQUIRED = {"conn-type": "incoming"}
 # "app-name" also names the exe and the folders the client uses, as in patch.py.
 APP_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
 
@@ -136,6 +139,15 @@ def cmd_verify(args):
         for k, v in TECHNICIAN_REQUIRED.items():
             if config.get(k) != v:
                 fail(f'a technician config needs "{k}": "{v}"')
+    if args.host:
+        for k, v in HOST_REQUIRED.items():
+            if config.get(k) != v:
+                fail(f'a host config needs "{k}": "{v}"')
+        if config.get("disable-installation") == "Y":
+            fail('a host config must allow installing, without "disable-installation": "Y"')
+    if args.desk:
+        if config.get("conn-type", "") != "":
+            fail('a desk config makes and accepts connections, without "conn-type"')
     print(json.dumps(config, indent=2, ensure_ascii=False))
 
 
@@ -157,6 +169,8 @@ def main():
     variant = p.add_mutually_exclusive_group()
     variant.add_argument("--quicksupport", action="store_true")
     variant.add_argument("--technician", action="store_true")
+    variant.add_argument("--host", action="store_true")
+    variant.add_argument("--desk", action="store_true")
     p.set_defaults(func=cmd_verify)
     args = parser.parse_args()
     args.func(args)

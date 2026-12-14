@@ -1,7 +1,8 @@
 name: Custom client (Windows)
 
 # Builds a branded, portable client for one customer environment: an
-# incoming-only QuickSupport client or an outgoing-only technician client.
+# incoming-only QuickSupport client, an outgoing-only technician client, an
+# installable incoming-only host or an installable full client.
 # Setup and the variables/secrets it reads: res/custom/README.md
 
 on:
@@ -17,6 +18,8 @@ on:
         options:
           - quicksupport
           - technician
+          - host
+          - desk
         default: quicksupport
 
 permissions:
@@ -44,7 +47,7 @@ jobs:
       target_version: Windows10
 
   build-quicksupport:
-    name: ${{ inputs.variant == 'technician' && 'Connect' || 'QuickSupport' }} for ${{ inputs.customer }}
+    name: ${{ inputs.variant == 'technician' && 'Connect' || inputs.variant == 'host' && 'Host' || inputs.variant == 'desk' && 'Desk' || 'QuickSupport' }} for ${{ inputs.customer }}
     needs: [generate-bridge, build-RustDeskTempTopMostWindow]
     runs-on: windows-2022
     environment: ${{ inputs.customer }}
@@ -56,7 +59,7 @@ jobs:
       CUSTOM_PRIVACY_URL: ${{ vars.CUSTOM_PRIVACY_URL }}
       CUSTOM_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
       VARIANT: ${{ inputs.variant }}
-      VARIANT_NAME: ${{ inputs.variant == 'technician' && 'Connect' || 'QuickSupport' }}
+      VARIANT_NAME: ${{ inputs.variant == 'technician' && 'Connect' || inputs.variant == 'host' && 'Host' || inputs.variant == 'desk' && 'Desk' || 'QuickSupport' }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4

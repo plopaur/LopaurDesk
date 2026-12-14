@@ -1,0 +1,21 @@
+{
+  "app-name": "LopaurDesk",
+  "disable-account": "Y",
+  "default-settings": {
+    "allow-monitor-switch-main-toolbar": "Y",
+    "view-style": "adaptive",
+    "disable-audio": "Y",
+    "show-quality-monitor": "Y",
+    "follow-remote-cursor": "Y",
+    "show-remote-cursor": "Y",
+    "show-monitors-toolbar": "Y"
+  },
+  "override-settings": {
+    "display-name": "Lopaur Solutions",
+    "enable-lan-discovery": "N",
+    "enable-webrtc": "N",
+    "hide-powered-by-me": "Y",
+    "hide-server-settings": "Y",
+    "hide-websocket-settings": "Y"
+  }
+}

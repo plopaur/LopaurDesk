@@ -8,6 +8,10 @@ per customer:
 - own name, company, icon and ID/relay server
 - no update check against RustDesk
 
+The same workflow builds three more variants, each from its own config:
+a technician client, a host for managed machines and a full client (see the
+sections at the end).
+
 The source in this repo stays unchanged. Everything is patched in at build time
 (`patch.py`), so merging upstream stays easy. If a patch no longer matches after
 an upstream update, the build stops with a clear message.
@@ -205,6 +209,55 @@ workflow with that environment and the variant `technician`. The check step
 stops the build if the variant and the config do not match. Result: the
 artifact `LopaurConnect-<environment>-<version>-unsigned` containing
 `LopaurConnect.exe`, named after `app-name` as for QuickSupport.
+
+## Host client
+
+`host.example.json` is a config for machines you manage: installed once, then
+reachable at any time without anyone at the machine. Build it with the variant
+`host`; the check step requires `conn-type: incoming` and refuses a config with
+`disable-installation: Y`. Result: `LopaurHost.exe`.
+
+- `conn-type: incoming`, `app-name: LopaurHost`: incoming connections only;
+  installed as `C:\Program Files\LopaurHost` with a service of that name
+- `disable-settings`, `disable-ab`, `disable-account`: the user at the machine
+  cannot change settings, so neither the password nor the server
+- `allow-command-line-settings-when-settings-disabled: Y`: an administrator can
+  still set the password from the command line, see below
+- `verification-method: use-permanent-password`, `approve-mode: password`:
+  only the permanent password is accepted and nobody has to accept the
+  connection. No one-time password is shown at the machine
+- `allow-auto-disconnect: Y`, `auto-disconnect-timeout: 30`: a session ends
+  after 30 minutes without input from the technician
+- `enable-camera: N`: no access to the webcam
+- `enable-lan-discovery: N`, `enable-webrtc: N`, `hide-powered-by-me: Y`: as in
+  the QuickSupport config
+- `hide-stop-service: Y`: the user cannot stop the service from the tray or the
+  window. The tray icon and the window shown during a session stay, so the
+  user sees when someone is connected
+
+Setup on a machine:
+
+1. Start `LopaurHost.exe` and click "Install", or run
+   `LopaurHost.exe --silent-install` as administrator.
+2. Set the permanent password as administrator, in the install folder:
+   `"C:\Program Files\LopaurHost\LopaurHost.exe" --password <password>`.
+   Until then nobody can connect.
+3. Read the ID from the main window or with `LopaurHost.exe --get-id | more`.
+   The exe is a window program, so its command line output only shows when
+   piped like this; the same goes for the "Done!" of step 2.
+
+## Full client
+
+`desk.example.json` is a config for your own machines that both connect and
+are reachable, e.g. a technician's PC you also want to reach. Build it with
+the variant `desk`; the check step refuses a config with `conn-type`. Result:
+`LopaurDesk.exe`, which can be installed.
+
+- `app-name: LopaurDesk`: settings in `%APPDATA%\LopaurDesk`, where the
+  technician client kept its settings before it got its own name
+- the remaining keys as in the technician config. Settings stay open, so the
+  password and the security options are set in the client. The printer tab
+  stays, as remote printing works between installed clients
 
 ## Limits
 
