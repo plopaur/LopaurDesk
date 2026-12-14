@@ -185,8 +185,9 @@ changed in the settings or in a session:
 - `view-style: adaptive`: the remote screen is scaled to the window
 - `disable-audio: Y`: no sound from the customer's machine
 - `show-quality-monitor: Y`: speed, frame rate, delay, bitrate, codec and
-  chroma are shown. Whether the session is direct or relayed is not among
-  them: hover the shield icon in the session tab for that
+  chroma are shown, plus a "Connection" row that `patch.py` adds: whether the
+  session is direct or relayed, and over which transport, e.g. "Direct (UDP)"
+  or "Relay (TCP)"
 - `follow-remote-cursor: Y`, `show-remote-cursor: Y`: the view follows the
   customer's mouse to other monitors and shows it while the customer moves it
 
