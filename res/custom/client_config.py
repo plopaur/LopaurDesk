@@ -31,15 +31,47 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PublicKey,
 )
 
+ROOT = Path(__file__).resolve().parents[2]
 SIGNATURE_LEN = 64
 
-# Top-level keys read_custom_client() handles; anything else ends up in
-# HARD_SETTINGS, where only string values are kept.
 NESTED_KEYS = {"default-settings", "override-settings"}
+# Top-level keys the client reads: "app-name", the HARD_SETTINGS in hbb_common
+# and the two support texts patch.py adds.
+TOP_LEVEL_KEYS = {
+    "app-name",
+    "conn-type",
+    "disable-ab",
+    "disable-account",
+    "disable-installation",
+    "disable-settings",
+    "disable-tcp-listen",
+    "password",
+    "salt",
+    "support-hint",
+    "support-phone",
+}
+# Where the keys of NESTED_KEYS are defined. hbb_common is a submodule, so its
+# file can be missing in a local checkout.
+OPTION_SOURCES = [
+    "libs/base/src/config/keys.rs",
+    "libs/hbb_common/src/config.rs",
+    "flutter/lib/consts.dart",
+]
+OPTION_RE = re.compile(
+    r"""const\s+(?:OPTION_\w+\s*:\s*&str|(?:String\s+)?kOption\w+)\s*=\s*["']([^"']+)["']"""
+)
 
 # What makes a client a QuickSupport client: started on demand, never installed,
 # accepts connections but cannot make any.
 QUICKSUPPORT_REQUIRED = {"conn-type": "incoming", "disable-installation": "Y"}
+# What the technician must not be able to do on a customer's machine.
+QUICKSUPPORT_LOCKED = [
+    "enable-block-input",
+    "enable-camera",
+    "enable-privacy-mode",
+    "enable-terminal",
+    "enable-tunnel",
+]
 # A technician client only makes connections and cannot be reached.
 TECHNICIAN_REQUIRED = {"conn-type": "outgoing"}
 # A host is installed on a managed machine and only accepts connections.
@@ -70,6 +102,44 @@ def load_private_key(key_file):
     return Ed25519PrivateKey.from_private_bytes(seed)
 
 
+def known_options():
+    """Option keys the client knows, and the source files that are missing."""
+    keys, missing = set(), []
+    for rel_path in OPTION_SOURCES:
+        path = ROOT / rel_path
+        if not path.is_file():
+            missing.append(rel_path)
+            continue
+        found = OPTION_RE.findall(path.read_text(encoding="utf-8"))
+        if not found:
+            fail(f"no option keys found in {rel_path}, OPTION_RE needs an update")
+        keys.update(k.replace("_", "-") for k in found)
+    return keys, missing
+
+
+def check_keys(config):
+    options, missing = known_options()
+    for k in config:
+        if k in TOP_LEVEL_KEYS or k in NESTED_KEYS:
+            continue
+        if k.replace("_", "-") in options:
+            fail(f"{k} has no effect at the top level, move it to override-settings or default-settings")
+        fail(f"unknown key {k}, the client would ignore it")
+    for section in sorted(NESTED_KEYS & config.keys()):
+        for k in config[section]:
+            if k.replace("_", "-") in options:
+                continue
+            if k in TOP_LEVEL_KEYS:
+                fail(f"{k} has no effect in {section}, move it to the top level")
+            if not missing:
+                fail(f"unknown key {k} in {section}, the client would ignore it")
+            print(
+                f"warning: cannot check {k} in {section} without {', '.join(missing)}"
+                " (git submodule update --init), the build checks it",
+                file=sys.stderr,
+            )
+
+
 def check_config(config):
     if not isinstance(config, dict):
         fail("the config must be a json object")
@@ -79,6 +149,7 @@ def check_config(config):
                 fail(f"{k} must be an object with string values")
         elif not isinstance(v, str):
             fail(f"{k} must be a string, the client ignores other values")
+    check_keys(config)
     name = config.get("app-name")
     if name is not None and (not APP_NAME_RE.match(name) or name.lower() == "rustdesk"):
         fail("app-name needs 1-32 letters, digits, - or _, starting with a letter, and not RustDesk")
@@ -135,6 +206,15 @@ def cmd_verify(args):
         for k, v in QUICKSUPPORT_REQUIRED.items():
             if config.get(k) != v:
                 fail(f'a QuickSupport config needs "{k}": "{v}"')
+        override = config.get("override-settings", {})
+        for k in QUICKSUPPORT_LOCKED:
+            if override.get(k) != "N":
+                fail(f'a QuickSupport config needs "{k}": "N" in override-settings')
+        # Full access makes the client ignore every enable-* option.
+        for section in NESTED_KEYS:
+            for k in ("access-mode", "access_mode"):
+                if config.get(section, {}).get(k) == "full":
+                    fail('a QuickSupport config must not set "access-mode": "full", it lifts all locks')
     if args.technician:
         for k, v in TECHNICIAN_REQUIRED.items():
             if config.get(k) != v:

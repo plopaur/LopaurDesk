@@ -12,7 +12,8 @@ Values come from the environment:
   API_SERVER            API server URL, may be empty
   CUSTOM_CONFIG_PUBLIC_KEY  public key that custom.txt must be signed with (required)
   CUSTOM_WEBSITE_URL    website linked in the About tab (required)
-  CUSTOM_PRIVACY_URL    privacy statement, linked in the About tab and the main window (required)
+  CUSTOM_PRIVACY_URL    privacy statement, linked in the About tab, the main window and
+                        the install dialog (required)
   CUSTOM_SOURCE_URL     source code of this build, linked in the About tab (required, AGPL)
   CUSTOM_CLIENT_CONFIG  signed custom.txt content (required for `dist`); its
                         "app-name", if set, names the exe in place of CUSTOM_APP_NAME
@@ -238,6 +239,11 @@ def prebuild():
             "                  ).marginSymmetric(vertical: 4.0)),",
         ],
     )
+
+    # The install dialog of an installable client links the privacy statement too.
+    install = "flutter/lib/desktop/pages/install_page.dart"
+    replace_once(install, "'https://rustdesk.com/privacy.html'),", f"'{privacy}'),")
+    replace_once(install, "message: 'https://rustdesk.com/privacy.html',", f"message: '{privacy}',")
 
     # Settings sidebar: the dark brand blue is hard to read as text on the dark
     # theme, so the selected entry gets it as background with white text, and

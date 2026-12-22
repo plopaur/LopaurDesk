@@ -43,7 +43,7 @@ GitHub → Settings → Secrets and variables → Actions → **Variables**:
 | `CUSTOM_COMPANY` | `Lopaur Solutions` | company in the file properties |
 | `CUSTOM_CONFIG_PUBLIC_KEY` | output of `keygen` | verification key for `custom.txt` |
 | `CUSTOM_WEBSITE_URL` | `https://lopaur.com` | "Website" link in the About tab |
-| `CUSTOM_PRIVACY_URL` | `https://lopaur.com/datenschutz/` | privacy link in the main window and the About tab |
+| `CUSTOM_PRIVACY_URL` | `https://lopaur.com/datenschutz/` | privacy link in the main window, the About tab and the install dialog |
 
 The About tab also gets your company in the copyright line, "Based on RustDesk
 (AGPL-3.0)" in place of RustDesk's slogan, and a "Source code" link to this
@@ -67,6 +67,10 @@ cp res/custom/quicksupport.example.json res/custom/customers/customer-a.json
 # adjust if needed, then:
 python3 res/custom/client_config.py sign ~/lopaurdesk-config.key res/custom/customers/customer-a.json
 ```
+
+`sign` refuses keys the client does not know, so a typo cannot leave a lock
+open. Without the `hbb_common` submodule it only warns about the keys defined
+there; the build checks them all.
 
 `res/custom/customers/` and `*.key` are excluded by `.gitignore`. The output of
 `sign` is the content of `custom.txt`.
@@ -97,7 +101,8 @@ The values in `quicksupport.example.json` mean:
   customer's network. Keyboard and mouse, clipboard, file transfer, audio,
   recording and restart stay allowed. The customer can still grant blocking
   input and privacy mode for the current session in the connection window;
-  webcam, shell and tunnel stay off
+  webcam, shell and tunnel stay off. The check step refuses a QuickSupport
+  config without these five locks
 - `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 - `hide-stop-service: Y`: hides the "Service" stop button in the settings; a
@@ -228,7 +233,10 @@ reachable at any time without anyone at the machine. Build it with the variant
   connection. No one-time password is shown at the machine
 - `allow-auto-disconnect: Y`, `auto-disconnect-timeout: 30`: a session ends
   after 30 minutes without input from the technician
-- `enable-camera: N`: no access to the webcam
+- `enable-block-input`, `enable-camera`, `enable-privacy-mode`,
+  `enable-terminal`, `enable-tunnel`: `N`, as in the QuickSupport config. The
+  permanent password alone opens this client, so it allows no more than needed;
+  remove a line if you need that function on your managed machines
 - `enable-lan-discovery: N`, `enable-webrtc: N`, `hide-powered-by-me: Y`: as in
   the QuickSupport config
 - `hide-stop-service: Y`: the user cannot stop the service from the tray or the
@@ -241,10 +249,17 @@ Setup on a machine:
    `LopaurHost.exe --silent-install` as administrator.
 2. Set the permanent password as administrator, in the install folder:
    `"C:\Program Files\LopaurHost\LopaurHost.exe" --password <password>`.
-   Until then nobody can connect.
+   Until then nobody can connect. Use a different password on every machine.
 3. Read the ID from the main window or with `LopaurHost.exe --get-id | more`.
    The exe is a window program, so its command line output only shows when
    piped like this; the same goes for the "Done!" of step 2.
+
+If you always connect from fixed IP addresses, add them to `override-settings`;
+connections from any other address are then refused:
+
+```json
+"whitelist": "203.0.113.10,198.51.100.0/24"
+```
 
 ## Full client
 
@@ -258,6 +273,18 @@ the variant `desk`; the check step refuses a config with `conn-type`. Result:
 - the remaining keys as in the technician config. Settings stay open, so the
   password and the security options are set in the client. The printer tab
   stays, as remote printing works between installed clients
+
+## Checks
+
+The workflow `.github/workflows/custom-check.yml` runs the tests in
+`res/custom/test_client_config.py` and applies `patch.py prebuild` on every push
+to `plopaur`. Once a week it also applies it to RustDesk's current `master`, so
+you learn of a patch that no longer matches before you merge. To run the tests
+locally (needs `cryptography`):
+
+```bash
+python3 -m unittest discover -s res/custom
+```
 
 ## Limits
 

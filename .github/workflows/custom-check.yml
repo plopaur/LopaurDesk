@@ -1,0 +1,74 @@
+name: Custom client check
+
+# Checks res/custom without the long Windows build: the config tests, and that
+# patch.py still matches the source of this branch and, once a week, of
+# RustDesk's current master.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - plopaur
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  # Placeholders, only their format matters.
+  CUSTOM_APP_NAME: CheckDesk
+  CUSTOM_COMPANY: Check Company
+  CUSTOM_CONFIG_PUBLIC_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  CUSTOM_WEBSITE_URL: https://example.com
+  CUSTOM_PRIVACY_URL: https://example.com/privacy/
+  CUSTOM_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+  RENDEZVOUS_SERVER: rd.example.com
+  RS_PUB_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the config script
+        run: |
+          pip install --only-binary=:all: cryptography==51.0.1
+          python3 -m unittest discover -s res/custom -v
+
+      - name: Apply the patches
+        run: python3 res/custom/patch.py prebuild
+
+  check-upstream:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout RustDesk
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: rustdesk/rustdesk
+          ref: master
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Checkout this repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          path: custom
+          persist-credentials: false
+
+      - name: Apply the patches
+        run: |
+          cp -R custom/res/custom res/custom
+          python3 res/custom/patch.py prebuild
