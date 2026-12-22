@@ -314,6 +314,39 @@ connections from any other address are then refused:
 "whitelist": "203.0.113.10,198.51.100.0/24"
 ```
 
+### Updating hosts
+
+Updates are off in this build, so roll out new builds yourself, for example
+with your RMM. `update-host.ps1` installs a new `LopaurHost.exe` over the old
+one and checks the result. Let the RMM copy both files to the machine and run,
+as SYSTEM and in 64-bit PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File update-host.ps1 -Installer LopaurHost.exe -Sha256 <hash>
+```
+
+Get the hash from the exe you unpacked and tested, on a Mac with
+`shasum -a 256 LopaurHost.exe`. The script
+
+- starts nothing if the hash does not match
+- does nothing if this build is already installed, so it can run on a schedule
+- does not interrupt a session; it cannot see one while nobody is signed in to
+  Windows
+- checks afterwards that the new files are in place, the service runs, the ID
+  is the same and a permanent password is still set
+
+| Exit code | Meaning |
+|---|---|
+| 0 | updated, or already up to date |
+| 1 | failed, the last line of the output says why |
+| 2 | a session is active, try again later |
+
+`-Force` skips the checks for a session and for the same build, `-Name` sets
+another `app-name`. The installer removes the old client before it copies the
+new one. If that fails twice, the machine has no working host until you install
+it again, so keep a second way in, such as the RMM itself. Try every build on
+one machine first.
+
 ## Full client
 
 `desk.example.json` is a config for your own machines that both connect and
