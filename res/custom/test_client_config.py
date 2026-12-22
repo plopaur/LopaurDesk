@@ -84,6 +84,21 @@ class ClientConfigTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unknown key enable-terminl", result.stderr)
 
+    def test_server_and_key_are_checked_together(self):
+        key = "A" * 43 + "="
+        server = {"custom-rendezvous-server": "rd.example.com:21116", "key": key}
+        self.assertEqual(self.sign({"override-settings": server}).returncode, 0)
+        cases = {
+            "key is missing": {"override-settings": {"custom-rendezvous-server": "rd.example.com"}},
+            "key has an invalid format": {"override-settings": {**server, "key": key[1:]}},
+            "belongs in override-settings": {"default-settings": server},
+        }
+        for message, config in cases.items():
+            with self.subTest(message=message):
+                result = self.sign(config)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+
     def test_quicksupport_needs_its_locks(self):
         missing = self.example("quicksupport")
         del missing["override-settings"]["enable-terminal"]

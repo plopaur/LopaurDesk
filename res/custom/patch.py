@@ -121,6 +121,14 @@ def prebuild():
     common = "src/common.rs"
     replace_once(common, '"https://admin.rustdesk.com".to_owned()', f'"{api}".to_owned()')
     replace_once(common, f'const KEY: &str = "{UPSTREAM_CONFIG_KEY}";', f'const KEY: &str = "{config_key}";')
+    # With the server in custom.txt the client would guess an API server on port
+    # 21114 of it and send heartbeats there. Use one only if "api-server" names it.
+    replace_once(
+        common,
+        "    let s0 = get_custom_rendezvous_server(custom);\n    if !s0.is_empty() {",
+        "    let s0 = get_custom_rendezvous_server(custom);\n    if !s0.is_empty() {\n"
+        "        if is_custom_client() {\n            return String::new();\n        }",
+    )
     # Without this the client asks RustDesk's update server and could replace
     # itself with the stock build.
     insert_after_once(
@@ -293,6 +301,14 @@ def prebuild():
         about,
         "    final showAutoUpdate = (isWindows && bind.mainIsInstalled()) ||",
         "    final showAutoUpdate = (isWindows && bind.mainIsInstalled() && !bind.isCustomClient()) ||",
+    )
+    # The client counts as self-hosted once custom.txt names the server, which
+    # would add switches for insecure TLS and for UDP, which the open source
+    # server needs.
+    replace_once(
+        about,
+        "                    if (isUsingPublicServer) {",
+        "                    if (isUsingPublicServer || bind.isCustomClient()) {",
     )
     # A WebRTC switch the config locks only shows a grayed-out checkbox.
     replace_once(

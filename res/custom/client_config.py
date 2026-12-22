@@ -78,6 +78,11 @@ TECHNICIAN_REQUIRED = {"conn-type": "outgoing"}
 HOST_REQUIRED = {"conn-type": "incoming"}
 # "app-name" also names the exe and the folders the client uses, as in patch.py.
 APP_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
+# Own server of the config, as in patch.py. A wrong value cuts off the client.
+SERVER_KEYS = {
+    "custom-rendezvous-server": re.compile(r"^[A-Za-z0-9.\-]+(:[0-9]{1,5})?$"),
+    "key": re.compile(r"^[A-Za-z0-9+/]{43}=$"),
+}
 
 
 def fail(msg):
@@ -140,6 +145,20 @@ def check_keys(config):
             )
 
 
+def check_server(config):
+    for k in SERVER_KEYS:
+        if k in config.get("default-settings", {}):
+            fail(f"{k} belongs in override-settings, so the client cannot lose its server")
+    override = config.get("override-settings", {})
+    if not SERVER_KEYS.keys() & override.keys():
+        return
+    for k, pattern in SERVER_KEYS.items():
+        if k not in override:
+            fail(f"custom-rendezvous-server and key belong together, {k} is missing")
+        if not pattern.fullmatch(override[k]):
+            fail(f"{k} has an invalid format")
+
+
 def check_config(config):
     if not isinstance(config, dict):
         fail("the config must be a json object")
@@ -150,6 +169,7 @@ def check_config(config):
         elif not isinstance(v, str):
             fail(f"{k} must be a string, the client ignores other values")
     check_keys(config)
+    check_server(config)
     name = config.get("app-name")
     if name is not None and (not APP_NAME_RE.match(name) or name.lower() == "rustdesk"):
         fail("app-name needs 1-32 letters, digits, - or _, starting with a letter, and not RustDesk")

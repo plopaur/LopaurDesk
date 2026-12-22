@@ -116,6 +116,24 @@ The values in `quicksupport.example.json` mean:
   "Quit" (German "Fernwartung beenden"); a text not in `TRANSLATIONS` in
   `patch.py` shows as written
 
+Add your server to `override-settings` as well, in every variant:
+
+```json
+"custom-rendezvous-server": "rd.example.com",
+"key": "<content of id_ed25519.pub>"
+```
+
+The build also compiles in the server from the secrets below, but only as a
+fallback for a client that cannot read its config. Without these two keys the
+client takes the compiled-in server for RustDesk's public one: it limits custom
+image quality and frame rate on relayed connections, refreshes the online state
+less often and advises to set up an own server. `sign` refuses one key without
+the other or in a wrong format, but it cannot tell whether they are the right
+ones: test a client before you hand it out, a wrong value makes it unreachable.
+
+If you run an API server, add `"api-server": "https://rd.example.com"` too. The
+client does not guess one from the ID server.
+
 Optionally add the phone number the customer should call. It is shown in bold
 under the ID/password tip, below a label in the client's language ("Please
 call:", German "Bitte anrufen:"); without it the window is unchanged:
@@ -143,9 +161,9 @@ these **environment secrets** there:
 
 | Secret | Required | Content |
 |---|---|---|
-| `RENDEZVOUS_SERVER` | yes | ID server, e.g. `rd.example.com` or `rd.example.com:21116` |
+| `RENDEZVOUS_SERVER` | yes | fallback ID server, e.g. `rd.example.com` or `rd.example.com:21116` |
 | `RS_PUB_KEY` | yes | the server's public key (`id_ed25519.pub` of hbbs) |
-| `API_SERVER` | no | e.g. `https://rd.example.com`; leave empty if you run no API server |
+| `API_SERVER` | no | e.g. `https://rd.example.com`; leave empty if you run no API server. Not used by a config that names its own server |
 | `CUSTOM_CLIENT_CONFIG` | yes | output of `client_config.py sign` |
 
 If server and key are the same for all customers, you can also set them once as
