@@ -15,6 +15,7 @@
     "enable-privacy-mode": "N",
     "enable-terminal": "N",
     "enable-tunnel": "N",
+    "direct-server": "N",
     "enable-lan-discovery": "N",
     "enable-webrtc": "N",
     "hide-powered-by-me": "Y",

@@ -103,6 +103,10 @@ The values in `quicksupport.example.json` mean:
   input and privacy mode for the current session in the connection window;
   webcam, shell and tunnel stay off. The check step refuses a QuickSupport
   config without these five locks
+- `direct-server: N`: direct IP access stays off, so the client never listens on
+  TCP port 21118, where anyone in the local network could find it and try
+  passwords without your server. Direct connections in the same network that
+  your server arranges still work
 - `enable-webrtc: N`: no WebRTC connections, so no requests to the public STUN servers (Cloudflare, Google and others) either
 - `hide-powered-by-me: Y`: hides the "Powered by RustDesk" link
 - `hide-stop-service: Y`: hides the "Service" stop button in the settings; a
@@ -237,8 +241,10 @@ reachable at any time without anyone at the machine. Build it with the variant
   `enable-terminal`, `enable-tunnel`: `N`, as in the QuickSupport config. The
   permanent password alone opens this client, so it allows no more than needed;
   remove a line if you need that function on your managed machines
-- `enable-lan-discovery: N`, `enable-webrtc: N`, `hide-powered-by-me: Y`: as in
-  the QuickSupport config
+- `direct-server: N`, `enable-lan-discovery: N`, `enable-webrtc: N`,
+  `hide-powered-by-me: Y`: as in the QuickSupport config. An installed client
+  still opens UDP port 21119 for LAN discovery but does not answer; the Windows
+  firewall can block it
 - `hide-stop-service: Y`: the user cannot stop the service from the tray or the
   window. The tray icon and the window shown during a session stay, so the
   user sees when someone is connected
@@ -270,6 +276,7 @@ the variant `desk`; the check step refuses a config with `conn-type`. Result:
 
 - `app-name: LopaurDesk`: settings in `%APPDATA%\LopaurDesk`, where the
   technician client kept its settings before it got its own name
+- `direct-server: N`: as in the QuickSupport config
 - the remaining keys as in the technician config. Settings stay open, so the
   password and the security options are set in the client. The printer tab
   stays, as remote printing works between installed clients

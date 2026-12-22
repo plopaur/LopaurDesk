@@ -12,6 +12,7 @@
   },
   "override-settings": {
     "display-name": "Lopaur Solutions",
+    "direct-server": "N",
     "enable-lan-discovery": "N",
     "enable-webrtc": "N",
     "hide-powered-by-me": "Y",
