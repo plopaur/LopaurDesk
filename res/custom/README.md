@@ -10,7 +10,8 @@ per customer:
 
 The same workflow builds three more variants, each from its own config:
 a technician client, a host for managed machines and a full client (see the
-sections at the end).
+sections at the end). One run can build all four: it compiles the client once
+and then packs each variant with its own config and name.
 
 The source in this repo stays unchanged. Everything is patched in at build time
 (`patch.py`), so merging upstream stays easy. If a patch no longer matches after
@@ -45,11 +46,27 @@ GitHub → Settings → Secrets and variables → Actions → **Variables**:
 | `CUSTOM_WEBSITE_URL` | `https://lopaur.com` | "Website" link in the About tab |
 | `CUSTOM_PRIVACY_URL` | `https://lopaur.com/datenschutz/` | privacy link in the main window, the About tab and the install dialog |
 
-The About tab also gets your company in the copyright line, "Based on RustDesk
+The About tab also names your company for the modifications, below RustDesk's
+copyright, which the AGPL requires to keep. It also gets "Based on RustDesk
 (AGPL-3.0)" in place of RustDesk's slogan, and a "Source code" link to this
 repository, which the workflow fills in by itself.
 
-### 3. Icon and logo (optional)
+### 3. Archive password
+
+The workflow uploads the exe only as an encrypted `.7z`, because anyone can
+download the artifacts of a public repo. Without the password the build stops
+at the start. Create one from at least 20 letters and digits, keep it in your
+password manager and set it as the repository secret `CUSTOM_ARTIFACT_PASSWORD`:
+
+```bash
+openssl rand -hex 24
+gh secret set CUSTOM_ARTIFACT_PASSWORD -R plopaur/LopaurDesk
+```
+
+Set it only there, not in an environment: all jobs of a run need the same
+password.
+
+### 4. Icon and logo (optional)
 
 Put files in `res/custom/branding/`, all of them optional:
 
@@ -156,8 +173,10 @@ More keys: https://rustdesk.com/docs/en/self-host/client-configuration/advanced-
 
 ### 2. Create an environment
 
-GitHub → Settings → **Environments** → New environment, e.g. `customer-a`. Add
-these **environment secrets** there:
+GitHub → Settings → **Environments** → New environment. Without a name given at
+the start, the workflow uses `support` for QuickSupport and `technician`, `host`
+and `desk` for the other variants. For a customer with an own QuickSupport
+config, add one more, e.g. `customer-a`. Add these **environment secrets** there:
 
 | Secret | Required | Content |
 |---|---|---|
@@ -167,14 +186,23 @@ these **environment secrets** there:
 | `CUSTOM_CLIENT_CONFIG` | yes | output of `client_config.py sign` |
 
 If server and key are the same for all customers, you can also set them once as
-repository secrets. Environment secrets override them.
+repository secrets. Environment secrets override them. The variants of one run
+share the compiled client, so `all` needs the same server, key and `CUSTOM_*`
+variables for all of them. If they differ, packing stops with an error; build
+that variant alone.
 
 ### 3. Build
 
-Actions → "Custom client (Windows)" → Run workflow → pick the environment and
-the variant `quicksupport`. The first run takes long (vcpkg builds ffmpeg and
-others), later runs use the cache. Result: the artifact
-`<Name>-<customer>-<version>-unsigned` containing `<Name>.exe`. `<Name>` is
+Actions → "Custom client (Windows)" → Run workflow → pick the variant, or `all`
+for all four. For a customer's own environment pick `quicksupport` and enter its
+name, e.g. `customer-a`. All configs are checked first; one wrong config stops
+the run before the long build. After that each variant is packed on its own, so
+"Re-run failed jobs" repeats only the ones that failed, within a day.
+
+The first run takes long (vcpkg builds ffmpeg and others), later runs use the
+cache. Result: one artifact per variant,
+`<Name>-<environment>-<version>-unsigned` containing `<Name>.7z`, which holds
+`<Name>.exe`. Open it with the archive password in 7-Zip or Keka. `<Name>` is
 the config's `app-name`, e.g. `LopaurSupport`; without one it is
 `<App>-QuickSupport`.
 
@@ -230,12 +258,13 @@ changed in the settings or in a session:
 - `follow-remote-cursor: Y`, `show-remote-cursor: Y`: the view follows the
   customer's mouse to other monitors and shows it while the customer moves it
 
-To build it, sign the config like a customer's, put it into its own
-environment (e.g. `technician`) with the same secrets as above, and run the
-workflow with that environment and the variant `technician`. The check step
+To build it, sign the config like a customer's, put it into the environment
+`technician` with the same secrets as above, and run the workflow with the
+variant `technician` or `all`. The check step
 stops the build if the variant and the config do not match. Result: the
-artifact `LopaurConnect-<environment>-<version>-unsigned` containing
-`LopaurConnect.exe`, named after `app-name` as for QuickSupport.
+artifact `LopaurConnect-<environment>-<version>-unsigned` with
+`LopaurConnect.exe` in the encrypted archive, named after `app-name` as for
+QuickSupport.
 
 ## Host client
 
@@ -316,7 +345,7 @@ python3 -m unittest discover -s res/custom
 - **Unsigned:** SmartScreen and antivirus software will warn until a code
   signing step is added.
 - **Public repo:** any signed-in GitHub user can download workflow artifacts.
-  They are therefore deleted after 7 days. Server and config are inside the exe
-  anyway.
+  They are therefore encrypted and deleted after 7 days. Whoever gets the exe
+  itself can still read the server and config inside it.
 - **AGPL-3.0:** whoever passes the exe on has to offer the source code, e.g. as
   a link to this repo.

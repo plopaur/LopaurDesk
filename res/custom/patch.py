@@ -111,7 +111,9 @@ def prebuild():
     source = env("CUSTOM_SOURCE_URL", URL_RE)
     # Set by GitHub Actions to the commit being built.
     commit = env("GITHUB_SHA", COMMIT_RE, required=False)[:9]
-    copyright_ = f"Copyright © {company}"
+    # The AGPL requires keeping the original notice, so the company is only added.
+    modifications = f"Modifications © {company}"
+    copyright_ = f"{UPSTREAM_COPYRIGHT} {modifications}"
 
     hbb = "libs/hbb_common/src/config.rs"
     replace_once(hbb, 'RwLock::new("RustDesk".to_owned());', f'RwLock::new("{app}".to_owned());')
@@ -217,12 +219,12 @@ def prebuild():
             entries + "    ].iter().cloned().collect();",
         )
 
-    # About tab: own links, own copyright, and the AGPL source link in place
-    # of RustDesk's slogan.
+    # About tab: own links, the company below RustDesk's copyright, and the AGPL
+    # source link in place of RustDesk's slogan.
     about = "flutter/lib/desktop/pages/desktop_setting_page.dart"
     replace_once(about, "launchUrlString('https://rustdesk.com/privacy.html');", f"launchUrlString('{privacy}');")
     replace_once(about, "launchUrlString('https://rustdesk.com');", f"launchUrlString('{website}');")
-    replace_once(about, "} Purslane Tech Pte. Ltd.\\n$license'", f"}} {company}\\n$license'")
+    replace_once(about, "} Purslane Tech Pte. Ltd.\\n$license'", f"}} Purslane Tech Pte. Ltd.\\n{modifications}\\n$license'")
     replace_once(about, "translate('Slogan_tip'),", "'Based on RustDesk (AGPL-3.0)',")
     replace_once(about, "BoxDecoration(color: Color(0xFF2c8cff))", f"BoxDecoration(color: Color({BRAND_COLOR}))")
     if commit:
